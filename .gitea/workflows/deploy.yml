@@ -25,5 +25,8 @@ jobs:
             . ./.env
             set +a
             docker compose pull
+            # 首次从 compose 切到 swarm 时旧容器仍占着 4419，先清理；
+            # 之后每次执行都是空操作（stack 服务不归 compose 管）。
+            docker compose down --remove-orphans || true
             docker stack deploy --with-registry-auth -c docker-compose.yml mywebsite
             docker stack services mywebsite
