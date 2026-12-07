@@ -1,3 +1,9 @@
+# 生产用 swarm stack 文件（docker stack deploy -c docker-compose.yml mywebsite）。
+# 只有两个服务：next-web（唯一对外入口）和 backend（只在 overlay 内可达）。
+# 本地开发用 docker-compose.override.yml 补 build/restart/depends_on 和本地 uploads 卷，
+# `docker compose up` 会自动合并；stack deploy 只读本文件。
+#
+# swarm 不支持的键（build / restart / depends_on / 宿主机 bind mount）不要加回来。
 services:
   # Local development database.
   # Production should remove this service and use an external database.
@@ -24,12 +30,8 @@ services:
   #     start_period: 5s
 
   backend:
-    # Registry image used by deploy-time `docker compose pull`;
-    # `build:` is kept for local development.
-    image: git.unself.cn/handy_wote/mywebsite-backend
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
+    # 生产镜像来自 registry；本地 build 在 docker-compose.override.yml。
+    image: git.unself.cn/handy_wote/mywebsite-backend:${IMAGE_TAG:-latest}
     environment:
       PORT: ${PORT:-5000}
       DB_HOST: ${DB_HOST:-host.docker.internal}
@@ -70,30 +72,36 @@ services:
       COMMENT_LIMIT_MAX_COUNT: ${COMMENT_LIMIT_MAX_COUNT:-1}
       COMMENT_LIMIT_EXEMPT_ADMIN: ${COMMENT_LIMIT_EXEMPT_ADMIN:-true}
       TZ: ${TZ:-Asia/Shanghai}
-    volumes:
-      - backend_uploads:/app/uploads
     networks:
       - Web_network
-    restart: always
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
       interval: 30s
       timeout: 10s
       retries: 3
       start_period: 40s
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+        delay: 5s
+        max_attempts: 0
+        window: 120s
+      # 单副本且启动时会跑 AutoMigrate：先停旧再起新，避免迁移并发。
+      update_config:
+        order: stop-first
+        parallelism: 1
+        delay: 10s
+        failure_action: rollback
+        monitor: 60s
+      rollback_config:
+        order: stop-first
+        parallelism: 1
+        delay: 10s
 
   next-web:
-    # Registry image used by deploy-time `docker compose pull`;
-    # `build:` is kept for local development.
-    image: git.unself.cn/handy_wote/mywebsite-next
-    build:
-      context: .
-      dockerfile: ./frontend/Dockerfile
-      args:
-        BACKEND_INTERNAL_URL: ${BACKEND_INTERNAL_URL:-http://backend:5000}
-        PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-http://localhost:4419}
+    # 生产镜像来自 registry；本地 build 在 docker-compose.override.yml。
+    image: git.unself.cn/handy_wote/mywebsite-next:${IMAGE_TAG:-latest}
     environment:
       NODE_ENV: production
       PORT: 3000
@@ -102,14 +110,13 @@ services:
       PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-http://localhost:4419}
       REVALIDATION_TOKEN: ${REVALIDATION_TOKEN:-}
       NEXT_TELEMETRY_DISABLED: 1
+    ports:
+      # 对外唯一入口：外部网关 TLS 终止后转到本机 4419。
+      - "4419:3000"
     volumes:
       - next_cache:/app/.next/cache
     networks:
       - Web_network
-    restart: always
-    depends_on:
-      backend:
-        condition: service_healthy
     healthcheck:
       test:
         - CMD-SHELL
@@ -121,38 +128,27 @@ services:
       timeout: 10s
       retries: 3
       start_period: 40s
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+        delay: 5s
+        max_attempts: 0
+        window: 120s
+      update_config:
+        order: start-first
+        parallelism: 1
+        delay: 10s
+        failure_action: rollback
+        monitor: 60s
+      rollback_config:
+        order: start-first
+        parallelism: 1
+        delay: 10s
 
-  edge-nginx:
-    image: docker.1ms.run/nginx:alpine
-    ports:
-      - "4419:80"
-    volumes:
-      - ./nginx.edge.conf:/etc/nginx/nginx.conf:ro
-    networks:
-      - Web_network
-    restart: always
-    depends_on:
-      backend:
-        condition: service_healthy
-      next-web:
-        condition: service_healthy
-    healthcheck:
-      test:
-        - CMD
-        - wget
-        - --quiet
-        - --tries=1
-        - --spider
-        - http://localhost/edge-health
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 20s
-
+# driver 留空：`docker compose` 建 bridge，`docker stack deploy` 默认建 overlay。
 networks:
   Web_network:
-    driver: bridge
 
 volumes:
-  backend_uploads:
   next_cache:

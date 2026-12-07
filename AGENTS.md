@@ -12,18 +12,18 @@
 **docs/ 只放无状态的长期知识**——当前真相的快照,不讲历史、不带状态、不需要"状态:"头部。凡是会变卦、会过期、需要"更新记录"才能保持诚实的内容,**一律不进 docs/**。
 
 - **决策、计划、实施细节、反馈、验收/审计记录 → 只存 gitea 工单与 PR**(https://git.unself.cn,`tea` CLI)
+- **项目将往无注释迁移** 新代码不再在代码中写注释只遵循 `let code talking`，修改老代码时候也将注释删除
 - **决策 = 工单**:方案背景、备选、变卦史全在 issue 评论时间线;PR 用 `closes #N` 锚定决策,"做了没做、踩了什么坑"顺着工单全可查
 - **计划 = 工单**:待办功能开 issue,完成后随 PR 关闭;不再在 docs/ 维护计划文档
 - docs/ 里可以出现**决策指针**(issue 号不可变,指针无状态),如"终端文案风格依据 → 工单 #xx";只放指针,不放内容
 - **验收证据(截图、日志、红灯基线)只贴对应 issue/PR**,不落 docs/、不留本地散文件
-- 知情项:工单/PR 只存在 git.unself.cn(GitHub 镜像不携带),定期 dump 备份
+- 知情项:工单/PR 只存在 git.unself.cn(GitHub 镜像不携带)
 
 **会话约定**:动一个主题前,先 `tea issues ls --repo Handy_Wote/MyWebsite` 查有没有已开的决策/待办工单;有则引用,无则先起草给用户过目再创建。
 
 ## 测试纪律
 
 - **测试测行为,不测实现**:断言用户可见的输入/输出/渲染结果,不断言内部调用序列、内部状态、私有函数。**重构时行为不变 ⇒ 测试 diff 必须为空**;重构被迫改测试 = 测试耦合实现(要还的债)或行为变了(那不是重构)
-- **不会红的测试是负资产**:每个测试必须能死。修 bug 的 PR 先贴红灯基线(在未修复代码上复现失败);关键行为测试做变异抽查(把改动改坏,测试必红,证据贴 PR)
 - **门禁唯一清单**:唯一权威是 `.github/workflows/verify.yml`,与本地跑同一套(见下节);本地全绿 CI 不该红,CI 红了以 CI 为准修本地
 - 匿名用户路径、鉴权边界(401/403)、契约(前后端请求/响应形状)必须有测试
 
@@ -52,7 +52,9 @@ Static assets are kept near the owning app, primarily under `frontend/public`.
 
 ## Build, Test, and Development Commands
 
-- `docker-compose up -d --build`: build and run the full site, exposed at `http://localhost:4419`.
+- `docker compose up -d --build`: build and run the full site, exposed at `http://localhost:4419`.
+- 生产用 `docker stack deploy -c docker-compose.yml mywebsite`（单副本）；本地 build、uploads 卷和启动顺序都在 `docker-compose.override.yml`。
+- 生产只有两个服务：`next-web` 是唯一对外入口（发布 `4419:3000`，外部网关做 TLS），它用 `next.config.ts` 的 rewrites 把 `/api`、`/uploads`、`/health` 反代到 `backend`；`backend` 不对外发布端口。改这两条契约要同步 `frontend/src/config/nextConfig.test.ts`。
 - `cd backend && go run main.go`: start the API locally on port `5000`.
 - `cd backend && go test ./...`: run all backend unit and route tests.
 - `cd frontend && npm run dev`: start the Next frontend dev server.
@@ -77,7 +79,7 @@ Recent history follows conventional-style messages such as `feat(routes): ...`, 
 
 ## Deploy Chain
 
-tag `v*` 推送(或手动 dispatch)→ GitHub `build.yml`:先过 verify 门禁 → 构建前后端镜像推 gitea registry(`git.unself.cn/handy_wote/mywebsite-*`)→ gitea `deploy.yml`(手动触发):SSH 到部署机 `git reset --hard origin/main` + `docker compose pull` + `up -d`。部署机已设 `core.filemode=false`(NAS ACL 会改权限位,mode 差异是噪声不是改动)。
+tag `v*` 推送(或手动 dispatch)→ GitHub `build.yml`:先过 verify 门禁 → 构建前后端镜像推 gitea registry(`git.unself.cn/handy_wote/mywebsite-*`)→ gitea `deploy.yml`(手动触发):SSH 到部署机 `git reset --hard origin/main` + `docker compose pull` + `docker stack deploy`(stack 名 `mywebsite`,副本 1)。部署机已设 `core.filemode=false`(NAS ACL 会改权限位,mode 差异是噪声不是改动)。
 
 ## Security & Configuration Tips
 

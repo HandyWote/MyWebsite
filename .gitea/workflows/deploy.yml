@@ -19,16 +19,11 @@ jobs:
           script: |
             set -euo pipefail
             cd "$DEPLOY_PATH"
-            # The deploy host only pulls and runs; local edits are never
-            # intentional, so force the checkout to discard dirty state.
-            # (core.filemode=false is set locally on the host so NAS ACL
-            # mode rewrites are not seen as changes.)
             git fetch --prune origin
             git reset --hard origin/main
-            # Images are built on GitHub Actions and pushed to the Gitea
-            # registry; the server only pulls. Requires a one-time
-            # `docker login git.unself.cn` on the deploy host.
+            set -a
+            . ./.env
+            set +a
             docker compose pull
-            docker compose down
-            docker compose up -d
-            docker compose ps
+            docker stack deploy --with-registry-auth -c docker-compose.yml mywebsite
+            docker stack services mywebsite

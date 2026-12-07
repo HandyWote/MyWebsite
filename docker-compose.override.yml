@@ -1,0 +1,26 @@
+# 本地开发覆盖层：`docker compose up` 自动合并本文件，`docker stack deploy` 不读它。
+# 生产 stack 只看 docker-compose.yml；这里补本地 build、本地 uploads 卷和启动顺序。
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    volumes:
+      - backend_uploads:/app/uploads
+    # 本地开发时数据库跑在宿主机上，生产 stack 依赖 .env 里的可达地址。
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  next-web:
+    build:
+      context: .
+      dockerfile: ./frontend/Dockerfile
+      args:
+        BACKEND_INTERNAL_URL: ${BACKEND_INTERNAL_URL:-http://backend:5000}
+        PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-http://localhost:4419}
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  backend_uploads:
