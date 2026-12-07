@@ -51,4 +51,12 @@ describe("ArticleDetailNav", () => {
 		expect(screen.getByText("articles")).toBeInTheDocument();
 		expect(screen.queryAllByRole("link")).toHaveLength(0);
 	});
+
+	it("can hide its own heading when the host renders one", () => {
+		render(
+			<ArticleDetailNav articles={articles} currentId={3} showHeading={false} />,
+		);
+		expect(screen.queryByText("articles")).not.toBeInTheDocument();
+		expect(screen.getAllByRole("link")).toHaveLength(2);
+	});
 });

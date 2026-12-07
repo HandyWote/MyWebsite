@@ -1,16 +1,13 @@
-import Link from "next/link";
 import { Box } from "@mui/material";
 import type { ReactNode } from "react";
 import { getArticlePage } from "@/api/publicApi.server";
 import { ArticleDetailNav } from "./ArticleDetailNav";
+import { MobileShellNav } from "./MobileShellNav";
 import { ScreenFrame } from "./ScreenFrame";
+import { ShellExplorerNav } from "./ShellExplorerNav";
 import { ShellFlipProvider } from "./ShellFlipProvider";
 import { TerminalCommandBar } from "./TerminalCommandBar";
-import {
-	navButtonSx,
-	SHELL_NAV_ITEMS,
-	type ShellArticle,
-} from "./shellUtils";
+import { SHELL_NAV_ITEMS, type ShellArticle } from "./shellUtils";
 
 /**
  * 各页语境的命令建议:cd 行从 SHELL_NAV_ITEMS 派生,
@@ -97,7 +94,7 @@ export async function PublicShell({
 				<Box
 					component="aside"
 					sx={{
-						display: "flex",
+						display: { xs: "none", md: "flex" },
 						flexDirection: { xs: "row", md: "column" },
 						alignItems: { xs: "center", md: "stretch" },
 						gap: { xs: 0.75, md: 0 },
@@ -129,40 +126,7 @@ export async function PublicShell({
 							>
 								explorer
 							</Box>
-							<Box
-								className="explorer-tree"
-								sx={{
-									display: "flex",
-									flexDirection: "column",
-									gap: 0.25,
-								}}
-							>
-								{SHELL_NAV_ITEMS.map((item) => {
-									const active =
-										item.href === "/"
-											? activePath === "/"
-											: activePath.startsWith(item.href);
-									return (
-										<Link
-											key={item.href}
-											href={item.href}
-											className="public-shell-link"
-										>
-											<Box sx={navButtonSx(active)}>
-												<Box
-													component="span"
-													sx={{
-														color: active ? "primary.main" : "text.disabled",
-													}}
-												>
-													{active ? "▸" : ""}
-												</Box>
-												<Box component="span">{item.label}</Box>
-											</Box>
-										</Link>
-									);
-								})}
-							</Box>
+							<ShellExplorerNav activePath={activePath} />
 						</>
 					)}
 				</Box>
@@ -187,7 +151,22 @@ export async function PublicShell({
 							fontSize: "0.75rem",
 						}}
 					>
-						<span>{shell.cwd}/</span>
+						<Box
+							sx={{
+								display: "flex",
+								alignItems: "center",
+								gap: 0.5,
+								minWidth: 0,
+							}}
+						>
+							<MobileShellNav
+								articles={articles}
+								currentArticleId={currentArticleId}
+								detail={shell.detail}
+								activePath={activePath}
+							/>
+							<span>{shell.cwd}/</span>
+						</Box>
 						<span>NORMAL</span>
 					</Box>
 					<Box data-shell-content sx={{ p: { xs: 1, sm: 2.5 }, pl: { xs: 1, sm: 3 } }}>

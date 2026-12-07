@@ -270,9 +270,16 @@ test("mobile and touch layouts keep complete ordinary DOM and request no 3D asse
 		page.locator('[data-public-experience="ordinary"]'),
 	).toBeVisible();
 	await expect(page.locator("#screen-host")).toHaveCount(1);
-	await expect(
-		page.locator("#screen-host").locator("a[href=\"/articles\"]"),
-	).toBeVisible();
+	if (testInfo.project.name === "mobile-chrome") {
+		// 窄屏导航折叠进左侧抽屉：侧栏隐藏，入口是状态栏按钮。
+		await expect(page.locator("#screen-host aside")).toBeHidden();
+		await page.getByRole("button", { name: "打开导航" }).click();
+		await expect(page.getByRole("link", { name: "articles" })).toBeVisible();
+		await page.getByRole("button", { name: "关闭导航" }).click();
+	} else {
+		// 触屏宽屏仍走普通 DOM，侧栏保持内联。
+		await expect(page.locator("#screen-host aside")).toBeVisible();
+	}
 	await expect(
 		page.locator("#screen-host").getByLabel("Terminal command"),
 	).toBeVisible();

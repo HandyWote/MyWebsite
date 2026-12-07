@@ -8,24 +8,29 @@ export function ArticleDetailNav({
 	articles = [],
 	currentId,
 	loading = false,
+	showHeading = true,
 }: {
 	articles?: ShellArticle[];
 	currentId?: number | string;
 	loading?: boolean;
+	/** 抽屉里已有自己的标题栏，避免重复渲染 "articles"。 */
+	showHeading?: boolean;
 }) {
 	return (
 		<Box sx={{ p: 1.5 }}>
-			<Typography
-				component="div"
-				sx={{
-					fontFamily: "JetBrains Mono, monospace",
-					color: "text.disabled",
-					fontSize: "0.75rem",
-					mb: 1.25,
-				}}
-			>
-				articles
-			</Typography>
+			{showHeading && (
+				<Typography
+					component="div"
+					sx={{
+						fontFamily: "JetBrains Mono, monospace",
+						color: "text.disabled",
+						fontSize: "0.75rem",
+						mb: 1.25,
+					}}
+				>
+					articles
+				</Typography>
+			)}
 
 			{loading ? (
 				<Typography
