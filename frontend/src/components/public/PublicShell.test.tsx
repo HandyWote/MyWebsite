@@ -47,6 +47,7 @@ describe("PublicShell", () => {
 		expect(screen.getByText("explorer")).toBeInTheDocument();
 		expect(screen.getByText("articles")).toBeInTheDocument();
 		expect(screen.getByText("projects")).toBeInTheDocument();
+		expect(screen.getByText("friends")).toBeInTheDocument();
 		expect(screen.getByText("~/app/articles/")).toBeInTheDocument();
 		expect(screen.queryByText("Next.js 数据流")).not.toBeInTheDocument();
 	});
@@ -68,6 +69,12 @@ describe("PublicShell", () => {
 	it("uses the projects cwd and explorer on the projects page", async () => {
 		await renderShell("/projects");
 		expect(screen.getByText("~/app/projects/")).toBeInTheDocument();
+		expect(screen.getByText("explorer")).toBeInTheDocument();
+	});
+
+	it("uses the friends cwd and explorer on the friends page", async () => {
+		await renderShell("/friends");
+		expect(screen.getByText("~/friends/")).toBeInTheDocument();
 		expect(screen.getByText("explorer")).toBeInTheDocument();
 	});
 

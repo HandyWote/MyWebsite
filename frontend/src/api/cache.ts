@@ -1,6 +1,7 @@
 export const CACHE_TTL = {
   publicData: 24 * 60 * 60,
   projects: 3 * 60 * 60,
+  friends: 60 * 60,
 } as const;
 
 export const CACHE_TAGS = {
@@ -9,6 +10,7 @@ export const CACHE_TAGS = {
   siteBlocks: 'site-blocks',
   profile: 'profile',
   projects: 'projects',
+  friends: 'friends',
 } as const;
 
 export type DataCachePolicy = {
@@ -27,4 +29,9 @@ export function publicDataPolicy(...tags: string[]): DataCachePolicy {
 export const projectsCachePolicy: DataCachePolicy = {
   revalidate: CACHE_TTL.projects,
   tags: [CACHE_TAGS.projects],
+};
+
+export const friendsCachePolicy: DataCachePolicy = {
+  revalidate: CACHE_TTL.friends,
+  tags: [CACHE_TAGS.friends],
 };

@@ -43,6 +43,7 @@ func SetupRoutes(r *gin.Engine, cfg *config.Config) error {
 
 		// Public data
 		api.GET("/site-blocks", GetSiteBlocks)
+		api.GET("/friends", GetFriends)
 		api.GET("/avatars", GetAvatars)
 		api.GET("/avatars/file/*key", GetAvatarFile)
 

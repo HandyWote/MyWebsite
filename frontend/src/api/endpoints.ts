@@ -10,6 +10,7 @@ const encodeMediaPath = (key: string) =>
 export const API_ENDPOINTS = {
   PUBLIC: {
     SITE_BLOCKS: '/api/site-blocks',
+    FRIENDS: '/api/friends',
     AVATARS: '/api/avatars',
     ARTICLES: '/api/articles',
     ARTICLE_DETAIL: (id: string | number) => `/api/articles/${id}`,

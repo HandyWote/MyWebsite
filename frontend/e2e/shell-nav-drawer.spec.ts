@@ -39,6 +39,7 @@ test("mobile: explorer nav is reachable from the drawer", async ({
 
 	await page.getByRole("button", { name: "打开导航" }).click();
 	await expect(page.getByRole("link", { name: "articles" })).toBeVisible();
+	await expect(page.getByRole("link", { name: "friends" })).toBeVisible();
 });
 
 test("desktop: sidebar stays inline and has no drawer trigger", async ({

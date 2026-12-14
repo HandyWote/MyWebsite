@@ -51,6 +51,7 @@ describe('SEO metadata routes', () => {
       'https://portfolio.example/',
       'https://portfolio.example/articles',
       'https://portfolio.example/projects',
+      'https://portfolio.example/friends',
       'https://portfolio.example/games',
       'https://portfolio.example/articles/1',
       'https://portfolio.example/articles/2',

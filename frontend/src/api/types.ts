@@ -68,6 +68,13 @@ export interface Project {
   url: string;
 }
 
+/** /api/friends 的白名单条目（后端排序：last_login_at 倒序）。 */
+export interface Friend {
+  display_name: string;
+  avatar_url: string;
+  link: string;
+}
+
 /** 文章列表分页状态（后台 store 的 pagination，page 为 1 基）。 */
 export interface ArticlePagination {
   page: number;

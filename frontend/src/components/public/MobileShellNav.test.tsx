@@ -89,6 +89,10 @@ describe("MobileShellNav", () => {
 			"href",
 			"/projects",
 		);
+		expect(screen.getByRole("link", { name: /friends/ })).toHaveAttribute(
+			"href",
+			"/friends",
+		);
 	});
 
 	it("can be closed explicitly", async () => {
