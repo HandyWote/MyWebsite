@@ -158,23 +158,24 @@ function mapRepo(repo: GitHubRepo): Project {
 	};
 }
 
+const GIT_HUB_REQUEST_INIT: ServerRequestInit = {
+	cache: "force-cache",
+	next: projectsCachePolicy,
+	headers: {
+		Accept: "application/vnd.github+json",
+		"User-Agent": "HandyWote-Portfolio",
+	},
+};
+
 async function fetchGitHubRepoPage(
 	resourcePath: string,
 	sort: string,
 	perPage: number,
 	page: number,
 ): Promise<GitHubRepo[]> {
-	const requestInit: ServerRequestInit = {
-		cache: "force-cache",
-		next: projectsCachePolicy,
-		headers: {
-			Accept: "application/vnd.github+json",
-			"User-Agent": "HandyWote-Portfolio",
-		},
-	};
 	const response = await fetch(
 		`https://api.github.com/${resourcePath}?sort=${encodeURIComponent(sort)}&per_page=${perPage}&page=${page}`,
-		requestInit,
+		GIT_HUB_REQUEST_INIT,
 	);
 	if (!response.ok) throw new Error(`GitHub API error: ${response.status}`);
 	const repos = (await response.json()) as unknown;
@@ -186,19 +187,28 @@ async function fetchGitHubRepoPage(
 async function collectRepoPages(
 	fetchPage: (page: number) => Promise<GitHubRepo[]>,
 	perPage: number,
-	namePrefix?: string,
 ): Promise<GitHubRepo[]> {
 	const repos: GitHubRepo[] = [];
 	for (let page = 1; page <= MAX_GITHUB_REPO_PAGES; page += 1) {
 		const pageRepos = await fetchPage(page);
-		repos.push(
-			...pageRepos.map((repo) =>
-				namePrefix ? { ...repo, name: `${namePrefix}/${repo.name}` } : repo,
-			),
-		);
+		repos.push(...pageRepos);
 		if (pageRepos.length < perPage) break;
 	}
 	return repos;
+}
+
+async function fetchGitHubAccountType(source: string): Promise<string> {
+	try {
+		const response = await fetch(
+			`https://api.github.com/users/${encodeURIComponent(source.trim())}`,
+			GIT_HUB_REQUEST_INIT,
+		);
+		if (!response.ok) return "";
+		const account = (await response.json()) as { type?: unknown };
+		return typeof account?.type === "string" ? account.type : "";
+	} catch {
+		return "";
+	}
 }
 
 async function fetchGitHubSourceRepos(
@@ -207,21 +217,18 @@ async function fetchGitHubSourceRepos(
 	perPage: number,
 ): Promise<GitHubRepo[]> {
 	const name = encodeURIComponent(source.trim());
-	try {
-		return await collectRepoPages(
+	const [repos, accountType] = await Promise.all([
+		collectRepoPages(
 			(page) => fetchGitHubRepoPage(`users/${name}/repos`, sort, perPage, page),
 			perPage,
-		);
-	} catch (error) {
-		if (!(error instanceof Error) || error.message !== "GitHub API error: 404") {
-			throw error;
-		}
-		return await collectRepoPages(
-			(page) => fetchGitHubRepoPage(`orgs/${name}/repos`, sort, perPage, page),
-			perPage,
-			source.trim(),
-		);
-	}
+		),
+		fetchGitHubAccountType(source),
+	]);
+	if (accountType !== "Organization") return repos;
+	return repos.map((repo) => ({
+		...repo,
+		name: `${source.trim()}/${repo.name}`,
+	}));
 }
 
 export function clearProjectsStaleFallback(): void {

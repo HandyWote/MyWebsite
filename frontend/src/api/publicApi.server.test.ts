@@ -37,6 +37,24 @@ const response = (
 	json: vi.fn().mockResolvedValue(repos),
 });
 
+const accountResponse = (type: string) => ({
+	ok: true,
+	status: 200,
+	json: vi.fn().mockResolvedValue({ type }),
+});
+
+const failedResponse = (status: number) => ({
+	ok: false,
+	status,
+	json: vi.fn().mockResolvedValue({ message: "request failed" }),
+});
+
+const urls = (fetchMock: { mock: { calls: unknown[][] } }) =>
+	fetchMock.mock.calls.map((call) => String(call[0]));
+
+const accountUrls = (fetchMock: { mock: { calls: unknown[][] } }) =>
+	urls(fetchMock).filter((url) => !url.includes("/repos"));
+
 const projectsBlock = (perPage = 100, extra = {}) => [
 	{
 		name: "projects_page",
@@ -141,29 +159,42 @@ describe("getProjects", () => {
 	afterEach(() => vi.unstubAllGlobals());
 
 	it("fetches and maps every GitHub repository across cached pages", async () => {
+		serverRequestMock.mockResolvedValue(
+			projectsBlock(100, { github_sources: ["octocat"] }),
+		);
 		const firstPage = Array.from({ length: 100 }, (_, index) =>
 			repo(index + 1),
 		);
 		const secondPage = Array.from({ length: 5 }, (_, index) =>
 			repo(index + 101),
 		);
-		const fetchMock = vi
-			.fn()
-			.mockResolvedValueOnce(response(firstPage))
-			.mockResolvedValueOnce(response(secondPage));
+		const fetchMock = vi.fn((url: string) =>
+			Promise.resolve(
+				url.includes("/repos")
+					? url.endsWith("&page=1")
+						? response(firstPage)
+						: response(secondPage)
+					: accountResponse("User"),
+			),
+		);
 		vi.stubGlobal("fetch", fetchMock);
 
 		const result = await getProjects();
 
-		expect(fetchMock).toHaveBeenCalledTimes(2);
-		expect(fetchMock.mock.calls[0][0]).toContain("per_page=100&page=1");
-		expect(fetchMock.mock.calls[1][0]).toContain("per_page=100&page=2");
-		expect(fetchMock.mock.calls[0][1]).toEqual(
+		const repoCalls = fetchMock.mock.calls.filter((call) =>
+			String(call[0]).includes("/repos"),
+		);
+		expect(repoCalls).toHaveLength(2);
+		expect(String(repoCalls[0][0])).toContain("per_page=100&page=1");
+		expect(String(repoCalls[1][0])).toContain("per_page=100&page=2");
+		expect(fetchMock).toHaveBeenCalledWith(
+			expect.stringContaining("per_page=100&page=1"),
 			expect.objectContaining({
 				cache: "force-cache",
 				next: { revalidate: 10800, tags: ["projects"] },
 			}),
 		);
+		expect(accountUrls(fetchMock)).toEqual(["https://api.github.com/users/octocat"]);
 		expect(result.error).toBe("");
 		expect(result.stale).toBe(false);
 		expect(result.projects).toHaveLength(105);
@@ -180,11 +211,17 @@ describe("getProjects", () => {
 
 	it("serves the last complete project set when a refresh fails", async () => {
 		serverRequestMock.mockResolvedValue(projectsBlock(2));
-		const fetchMock = vi
-			.fn()
-			.mockResolvedValueOnce(response([repo(1), repo(2)]))
-			.mockResolvedValueOnce(response([]))
-			.mockResolvedValueOnce(response([], false, 503));
+		let firstPageCalls = 0;
+		const fetchMock = vi.fn((url: string) => {
+			if (!url.includes("/repos")) return Promise.resolve(accountResponse("User"));
+			if (url.endsWith("&page=2")) return Promise.resolve(response([]));
+			firstPageCalls += 1;
+			return Promise.resolve(
+				firstPageCalls === 1
+					? response([repo(1), repo(2)])
+					: failedResponse(503),
+			);
+		});
 		vi.stubGlobal("fetch", fetchMock);
 
 		await expect(getProjects()).resolves.toMatchObject({
@@ -205,10 +242,15 @@ describe("getProjects", () => {
 		);
 		vi.stubGlobal(
 			"fetch",
-			vi
-				.fn()
-				.mockResolvedValueOnce(response(firstPage))
-				.mockResolvedValueOnce(response([], false, 503)),
+			vi.fn((url: string) =>
+				Promise.resolve(
+					url.includes("/repos")
+						? url.endsWith("&page=1")
+							? response(firstPage)
+							: failedResponse(503)
+						: accountResponse("User"),
+				),
+			),
 		);
 
 		await expect(getProjects()).resolves.toMatchObject({
@@ -218,25 +260,28 @@ describe("getProjects", () => {
 		});
 	});
 
-	it("falls back to the org endpoint when the user endpoint 404s and prefixes repo names with the owner", async () => {
+	it("prefixes organization repos with the source name even when the users repos endpoint answers 200", async () => {
 		serverRequestMock.mockResolvedValue(
 			projectsBlock(100, { github_sources: ["UN-Self"] }),
 		);
 		const orgRepo = { ...repo(9), name: "unself" };
-		const fetchMock = vi
-			.fn()
-			.mockResolvedValueOnce(response([], false, 404))
-			.mockResolvedValueOnce(response([orgRepo]));
+		const fetchMock = vi.fn((url: string) =>
+			Promise.resolve(
+				url.includes("/repos")
+					? response([orgRepo])
+					: accountResponse("Organization"),
+			),
+		);
 		vi.stubGlobal("fetch", fetchMock);
 
 		const result = await getProjects();
 
-		expect(fetchMock).toHaveBeenCalledTimes(2);
-		expect(fetchMock.mock.calls[0][0]).toContain(
-			"https://api.github.com/users/UN-Self/repos",
-		);
-		expect(fetchMock.mock.calls[1][0]).toContain(
-			"https://api.github.com/orgs/UN-Self/repos",
+		expect(urls(fetchMock)).toHaveLength(2);
+		expect(accountUrls(fetchMock)).toEqual([
+			"https://api.github.com/users/UN-Self",
+		]);
+		expect(urls(fetchMock)).toContain(
+			"https://api.github.com/users/UN-Self/repos?sort=updated&per_page=100&page=1",
 		);
 		expect(result.error).toBe("");
 		expect(result.projects).toHaveLength(1);
@@ -247,23 +292,76 @@ describe("getProjects", () => {
 		});
 	});
 
-	it("merges repos across sources, dedupes by repo id, and keeps star descending order", async () => {
+	it("keeps user account repo names unprefixed", async () => {
 		serverRequestMock.mockResolvedValue(
-			projectsBlock(100, { github_sources: ["octocat", "UN-Self"] }),
+			projectsBlock(100, { github_sources: ["octocat"] }),
 		);
-		const fetchMock = vi
-			.fn()
-			.mockResolvedValueOnce(response([repo(1), repo(9)]))
-			.mockResolvedValueOnce(response([], false, 404))
-			.mockResolvedValueOnce(response([repo(9), repo(3)]));
+		const fetchMock = vi.fn((url: string) =>
+			Promise.resolve(
+				url.includes("/repos")
+					? response([repo(1)])
+					: accountResponse("User"),
+			),
+		);
 		vi.stubGlobal("fetch", fetchMock);
 
 		const result = await getProjects();
 
-		expect(fetchMock.mock.calls.map((call) => call[0])).toEqual([
+		expect(accountUrls(fetchMock)).toEqual([
+			"https://api.github.com/users/octocat",
+		]);
+		expect(result.projects[0].name).toBe("repo-1");
+	});
+
+	it("still lists repos without a prefix when the account type lookup fails", async () => {
+		serverRequestMock.mockResolvedValue(
+			projectsBlock(100, { github_sources: ["octocat"] }),
+		);
+		const fetchMock = vi.fn((url: string) =>
+			Promise.resolve(
+				url.includes("/repos")
+					? response([repo(1)])
+					: failedResponse(404),
+			),
+		);
+		vi.stubGlobal("fetch", fetchMock);
+
+		const result = await getProjects();
+
+		expect(accountUrls(fetchMock)).toEqual([
+			"https://api.github.com/users/octocat",
+		]);
+		expect(result.error).toBe("");
+		expect(result.projects).toHaveLength(1);
+		expect(result.projects[0].name).toBe("repo-1");
+	});
+
+	it("merges repos across sources, dedupes by repo id, and keeps star descending order", async () => {
+		serverRequestMock.mockResolvedValue(
+			projectsBlock(100, { github_sources: ["octocat", "UN-Self"] }),
+		);
+		const fetchMock = vi.fn((url: string) => {
+			if (url === "https://api.github.com/users/octocat")
+				return Promise.resolve(accountResponse("User"));
+			if (url === "https://api.github.com/users/UN-Self")
+				return Promise.resolve(accountResponse("Organization"));
+			if (url.includes("/users/octocat/repos"))
+				return Promise.resolve(response([repo(1), repo(9)]));
+			return Promise.resolve(response([repo(9), repo(3)]));
+		});
+		vi.stubGlobal("fetch", fetchMock);
+
+		const result = await getProjects();
+
+		expect(
+			urls(fetchMock).filter((url) => url.includes("/repos")),
+		).toEqual([
 			expect.stringContaining("users/octocat/repos"),
 			expect.stringContaining("users/UN-Self/repos"),
-			expect.stringContaining("orgs/UN-Self/repos"),
+		]);
+		expect(accountUrls(fetchMock)).toEqual([
+			"https://api.github.com/users/octocat",
+			"https://api.github.com/users/UN-Self",
 		]);
 		expect(result.projects.map((project) => project.id)).toEqual([9, 3, 1]);
 		expect(result.projects[0].name).toBe("repo-9");
@@ -275,18 +373,22 @@ describe("getProjects", () => {
 		serverRequestMock.mockResolvedValue(
 			projectsBlock(100, { github_sources: [] }),
 		);
-		const fetchMock = vi
-			.fn()
-			.mockResolvedValueOnce(response([repo(1)]))
-			.mockResolvedValueOnce(response([]));
+		const fetchMock = vi.fn((url: string) =>
+			Promise.resolve(
+				url.includes("/repos")
+					? response([repo(1)])
+					: accountResponse("User"),
+			),
+		);
 		vi.stubGlobal("fetch", fetchMock);
 
 		const result = await getProjects();
 
-		expect(fetchMock).toHaveBeenCalledTimes(1);
-		expect(fetchMock.mock.calls[0][0]).toContain(
-			"https://api.github.com/users/octocat/repos",
-		);
+		expect(
+			urls(fetchMock).filter((url) => url.includes("/repos")),
+		).toEqual([
+			expect.stringContaining("https://api.github.com/users/octocat/repos"),
+		]);
 		expect(result.projects).toHaveLength(1);
 		expect(result.error).toBe("");
 	});
