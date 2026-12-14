@@ -10,7 +10,6 @@ export const SHELL_NAV_ITEMS = [
 	{ label: "about", command: "cd about/", href: "/" },
 	{ label: "articles", command: "cd articles/", href: "/articles" },
 	{ label: "projects", command: "cd projects/", href: "/projects" },
-	{ label: "games", command: "cd games/", href: "/games" },
 ] as const;
 
 export const uniqueCommands = (commands: string[]): string[] =>

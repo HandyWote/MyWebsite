@@ -23,7 +23,7 @@ export default function NotFoundPage() {
 			</Box>
 			<TerminalCommandBar
 				cwd="~/app"
-				commands={["cd articles/", "cd projects/", "cd games/", "help"]}
+				commands={["cd articles/", "cd projects/", "help"]}
 			/>
 		</ScreenFrame>
 	);

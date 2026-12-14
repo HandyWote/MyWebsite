@@ -58,9 +58,6 @@ describe("TerminalNotFound", () => {
 			screen.getByRole("link", { name: "cd projects/" }),
 		).toHaveAttribute("href", "/projects");
 		expect(
-			screen.getByRole("link", { name: "cd games/" }),
-		).toHaveAttribute("href", "/games");
-		expect(
 			screen.getByRole("link", { name: "cd about/" }),
 		).toHaveAttribute("href", "/");
 	});
