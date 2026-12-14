@@ -16,7 +16,6 @@ import type {
   SiteBlockForm,
   SocialLinkType,
 } from '@/api/types';
-
 /**
  * 社交图标类型选项：必须与前台 `components/sidebar/SocialLinks.jsx` 的 iconMap 完全对齐，
  * 否则后台选了图标、前台却回落到通用图标。
@@ -186,6 +185,36 @@ export default function FrontendConfigManager() {
     }));
   };
 
+  const setProjectSource = (index: number, value: string) => updateForm((prev) => {
+    const sources = [...(prev.projects_page.github_sources || [])];
+    sources[index] = value;
+    return { ...prev, projects_page: { ...prev.projects_page, github_sources: sources } };
+  });
+  const addProjectSource = () => updateForm((prev) => ({
+    ...prev,
+    projects_page: {
+      ...prev.projects_page,
+      github_sources: [...(prev.projects_page.github_sources || []), ''],
+    },
+  }));
+  const moveProjectSource = (index: number, offset: number) => updateForm((prev) => {
+    const sources = [...(prev.projects_page.github_sources || [])];
+    const to = index + offset;
+    if (index < 0 || index >= sources.length || to < 0 || to >= sources.length || index === to) {
+      return prev;
+    }
+    const [moved] = sources.splice(index, 1);
+    sources.splice(to, 0, moved);
+    return { ...prev, projects_page: { ...prev.projects_page, github_sources: sources } };
+  });
+  const removeProjectSource = (index: number) => updateForm((prev) => ({
+    ...prev,
+    projects_page: {
+      ...prev.projects_page,
+      github_sources: (prev.projects_page.github_sources || []).filter((_, itemIndex) => itemIndex !== index),
+    },
+  }));
+
   // 社交链接
   const setSidebarSocialField = (index: number, field: 'label' | 'href' | 'type', value: string) => updateForm(updateArrayField('social_links', index, field, value));
   const addSidebarSocialLink = () => updateForm(addArrayItem('social_links', { type: 'other', label: '', href: '' }));
@@ -272,6 +301,42 @@ export default function FrontendConfigManager() {
               value={form.home.github_calendar_url || ''}
               onChange={(event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setField('home', 'github_calendar_url', event.target.value)}
             />
+          </AdminFormStack>
+        </AdminSection>
+
+        <AdminSection
+          title="项目页 GitHub 仓库源"
+          actions={(
+            <PixelButton
+              variant="outline"
+              size="small"
+              data-testid="add-project-source"
+              onClick={addProjectSource}
+            >
+              添加仓库源
+            </PixelButton>
+          )}
+        >
+          <AdminFormStack>
+            {(form.projects_page.github_sources || []).map((source, index, list) => (
+              <AdminFormStack key={`project-source-${index}`}>
+                <PixelInput
+                  fullWidth
+                  data-testid={`field-project-source-${index}`}
+                  label={`仓库源${index + 1}（用户名或组织名）`}
+                  value={source}
+                  onChange={(event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setProjectSource(index, event.target.value)}
+                />
+                <ArrayItemActions
+                  index={index}
+                  length={list.length}
+                  testIdPrefix="project-source"
+                  onMoveUp={() => moveProjectSource(index, -1)}
+                  onMoveDown={() => moveProjectSource(index, 1)}
+                  onRemove={() => removeProjectSource(index)}
+                />
+              </AdminFormStack>
+            ))}
           </AdminFormStack>
         </AdminSection>
 

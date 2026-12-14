@@ -37,6 +37,7 @@ const siteBlocks = [
       title: '~/projects',
       subtitle: 'Open source projects.',
       github_username: 'HandyWote',
+      github_sources: ['HandyWote', 'UN-Self'],
       sort: 'updated',
       per_page: 100,
       error_text: 'Unable to load projects',

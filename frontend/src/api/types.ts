@@ -236,9 +236,9 @@ export type ArticlesPageContent = {
   empty_text: string;
 };
 
-/** 项目页块内容（与 `SITE_BLOCK_DEFAULTS.projects_page` 一致）。 */
 export type ProjectsPageContent = {
   github_username: string;
+  github_sources: string[];
   per_page: number;
   sort: string;
   empty_text: string;
@@ -248,10 +248,10 @@ export type ProjectsPageContent = {
 /** 全站 UI 文案块内容：目前无键约定，保留开放记录以免固化成错误形状。 */
 export type GlobalUiContent = Record<string, unknown>;
 
-/** 后台「左侧内容栏」表单值：只有 home 与 sidebar 两块（其余块不在此页维护）。 */
 export type SiteBlockForm = {
   home: HomeContent;
   sidebar: SidebarContent;
+  projects_page: ProjectsPageContent;
 };
 
 /**

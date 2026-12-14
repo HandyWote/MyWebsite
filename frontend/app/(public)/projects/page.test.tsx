@@ -44,6 +44,16 @@ vi.mock("@/components/public/RevealList", () => ({
 
 const projects = [
 	{
+		id: 2,
+		name: "UN-Self/unself",
+		description: "An org repository from another source.",
+		tags: ["go"],
+		stars: 9,
+		forks: 1,
+		updatedAt: "Jul 20, 2026",
+		url: "https://github.com/UN-Self/unself",
+	},
+	{
 		id: 1,
 		name: "pixel-portfolio",
 		description: "A pixel-styled personal site.",
@@ -65,7 +75,10 @@ const projects = [
 	},
 ];
 
-const config = { empty_text: "No repositories yet." };
+const config = {
+	empty_text: "No repositories yet.",
+	github_sources: ["HandyWote", "UN-Self"],
+};
 
 describe("ProjectsPage", () => {
 	it("renders the terminal header and project cards with pixel details", async () => {
@@ -74,7 +87,7 @@ describe("ProjectsPage", () => {
 		render(await ProjectsPage());
 
 		expect(screen.getByText("$ ls -la ./projects/")).toBeInTheDocument();
-		expect(screen.getByText("found 2 repositories")).toBeInTheDocument();
+		expect(screen.getByText("found 3 repositories")).toBeInTheDocument();
 
 		expect(screen.getByTestId("reveal-list")).toHaveAttribute(
 			"data-direction",
@@ -96,6 +109,15 @@ describe("ProjectsPage", () => {
 		expect(
 			screen.getByRole("heading", { name: "pixel-portfolio" }),
 		).toBeInTheDocument();
+		expect(
+			screen.getByRole("heading", { name: "UN-Self/unself" }),
+		).toBeInTheDocument();
+
+		const orgLink = screen.getByRole("link", { name: /UN-Self\/unself/ });
+		expect(orgLink).toHaveAttribute(
+			"href",
+			"https://github.com/UN-Self/unself",
+		);
 
 		const link = screen.getByRole("link", { name: /pixel-portfolio/ });
 		expect(link).toHaveAttribute(
@@ -109,7 +131,7 @@ describe("ProjectsPage", () => {
 			screen.getByText("A pixel-styled personal site."),
 		).toBeInTheDocument();
 		expect(screen.getByText("next")).toBeInTheDocument();
-		expect(screen.getAllByText("go")).toHaveLength(2);
+		expect(screen.getAllByText("go")).toHaveLength(3);
 		expect(screen.getByText(/★ 42/)).toBeInTheDocument();
 		expect(screen.getByText(/⑂ 7/)).toBeInTheDocument();
 		expect(screen.getByText(/updated Aug 01, 2026/)).toBeInTheDocument();

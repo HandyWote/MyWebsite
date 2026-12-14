@@ -50,6 +50,14 @@ vi.mock('@/config/siteBlocks', () => ({
       education: [],
       tech_stack: [],
     },
+    projects_page: {
+      github_username: 'HandyWote',
+      github_sources: ['HandyWote'],
+      per_page: 100,
+      sort: 'updated',
+      empty_text: 'No projects found.',
+      error_text: 'Failed to fetch projects.',
+    },
   },
 }));
 
@@ -63,6 +71,14 @@ describe('siteBlockStore', () => {
       form: {
         home: { title: 'Default', subtitle: 'Default subtitle', github_calendar_url: '' },
         sidebar: { social_links: [], education: [], tech_stack: [] },
+        projects_page: {
+          github_username: '',
+          github_sources: [],
+          per_page: 100,
+          sort: 'updated',
+          empty_text: '',
+          error_text: '',
+        },
       },
       loading: false,
       saving: false,
@@ -139,6 +155,14 @@ describe('siteBlockStore', () => {
       const newForm = {
         home: { title: 'New', subtitle: 'Sub', github_calendar_url: '' },
         sidebar: { social_links: [] },
+        projects_page: {
+          github_username: '',
+          github_sources: [],
+          per_page: 100,
+          sort: 'updated',
+          empty_text: '',
+          error_text: '',
+        },
       };
       useSiteBlockStore.getState().updateForm(newForm);
 
@@ -155,6 +179,14 @@ describe('siteBlockStore', () => {
         form: {
           home: { title: 'My Title', subtitle: 'Sub', github_calendar_url: 'https://...' },
           sidebar: { social_links: [] },
+          projects_page: {
+            github_username: '',
+            github_sources: ['HandyWote'],
+            per_page: 100,
+            sort: 'updated',
+            empty_text: '',
+            error_text: '',
+          },
         },
       });
 

@@ -59,6 +59,7 @@ export const SITE_BLOCK_DEFAULTS: SiteBlockContentMap = {
   },
   projects_page: {
     github_username: 'HandyWote',
+    github_sources: ['HandyWote'],
     per_page: 100,
     sort: 'updated',
     empty_text: 'No projects found.',

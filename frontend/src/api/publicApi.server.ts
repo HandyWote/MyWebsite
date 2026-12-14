@@ -158,29 +158,77 @@ function mapRepo(repo: GitHubRepo): Project {
 	};
 }
 
+const GIT_HUB_REQUEST_INIT: ServerRequestInit = {
+	cache: "force-cache",
+	next: projectsCachePolicy,
+	headers: {
+		Accept: "application/vnd.github+json",
+		"User-Agent": "HandyWote-Portfolio",
+	},
+};
+
 async function fetchGitHubRepoPage(
-	username: string,
+	resourcePath: string,
 	sort: string,
 	perPage: number,
 	page: number,
 ): Promise<GitHubRepo[]> {
-	const requestInit: ServerRequestInit = {
-		cache: "force-cache",
-		next: projectsCachePolicy,
-		headers: {
-			Accept: "application/vnd.github+json",
-			"User-Agent": "HandyWote-Portfolio",
-		},
-	};
 	const response = await fetch(
-		`https://api.github.com/users/${encodeURIComponent(username)}/repos?sort=${encodeURIComponent(sort)}&per_page=${perPage}&page=${page}`,
-		requestInit,
+		`https://api.github.com/${resourcePath}?sort=${encodeURIComponent(sort)}&per_page=${perPage}&page=${page}`,
+		GIT_HUB_REQUEST_INIT,
 	);
 	if (!response.ok) throw new Error(`GitHub API error: ${response.status}`);
 	const repos = (await response.json()) as unknown;
 	if (!Array.isArray(repos))
 		throw new Error("GitHub API returned an invalid repository list");
 	return repos as GitHubRepo[];
+}
+
+async function collectRepoPages(
+	fetchPage: (page: number) => Promise<GitHubRepo[]>,
+	perPage: number,
+): Promise<GitHubRepo[]> {
+	const repos: GitHubRepo[] = [];
+	for (let page = 1; page <= MAX_GITHUB_REPO_PAGES; page += 1) {
+		const pageRepos = await fetchPage(page);
+		repos.push(...pageRepos);
+		if (pageRepos.length < perPage) break;
+	}
+	return repos;
+}
+
+async function fetchGitHubAccountType(source: string): Promise<string> {
+	try {
+		const response = await fetch(
+			`https://api.github.com/users/${encodeURIComponent(source.trim())}`,
+			GIT_HUB_REQUEST_INIT,
+		);
+		if (!response.ok) return "";
+		const account = (await response.json()) as { type?: unknown };
+		return typeof account?.type === "string" ? account.type : "";
+	} catch {
+		return "";
+	}
+}
+
+async function fetchGitHubSourceRepos(
+	source: string,
+	sort: string,
+	perPage: number,
+): Promise<GitHubRepo[]> {
+	const name = encodeURIComponent(source.trim());
+	const [repos, accountType] = await Promise.all([
+		collectRepoPages(
+			(page) => fetchGitHubRepoPage(`users/${name}/repos`, sort, perPage, page),
+			perPage,
+		),
+		fetchGitHubAccountType(source),
+	]);
+	if (accountType !== "Organization") return repos;
+	return repos.map((repo) => ({
+		...repo,
+		name: `${source.trim()}/${repo.name}`,
+	}));
 }
 
 export function clearProjectsStaleFallback(): void {
@@ -196,25 +244,31 @@ export async function getProjects() {
 		);
 		config = getBlockContent(blocks, "projects_page");
 	} catch {
-		// The configured defaults keep the projects page useful when profile data is unavailable.
+		config = { ...SITE_BLOCK_DEFAULTS.projects_page };
 	}
-	const username = String(
-		config.github_username || SITE_BLOCK_DEFAULTS.projects_page.github_username,
-	);
+	const sources = (Array.isArray(config.github_sources) ? config.github_sources : [])
+		.map((source) => String(source || "").trim())
+		.filter(Boolean);
+	if (sources.length === 0) {
+		sources.push(
+			String(
+				config.github_username ||
+					SITE_BLOCK_DEFAULTS.projects_page.github_username,
+			),
+		);
+	}
 	const sort = String(config.sort || SITE_BLOCK_DEFAULTS.projects_page.sort);
 	const perPage = Math.min(100, Math.max(1, Number(config.per_page) || 100));
-	const cacheKey = `${username}:${sort}:${perPage}`;
+	const cacheKey = `${sources.join(",")}:${sort}:${perPage}`;
 	try {
 		const repos: GitHubRepo[] = [];
-		for (let page = 1; page <= MAX_GITHUB_REPO_PAGES; page += 1) {
-			const pageRepos = await fetchGitHubRepoPage(
-				username,
-				sort,
-				perPage,
-				page,
-			);
-			repos.push(...pageRepos);
-			if (pageRepos.length < perPage) break;
+		const seenRepoIds = new Set<number>();
+		for (const source of sources) {
+			for (const repo of await fetchGitHubSourceRepos(source, sort, perPage)) {
+				if (seenRepoIds.has(repo.id)) continue;
+				seenRepoIds.add(repo.id);
+				repos.push(repo);
+			}
 		}
 		const projects = repos.map(mapRepo).sort((a, b) => b.stars - a.stars);
 		staleProjects.set(cacheKey, projects);
