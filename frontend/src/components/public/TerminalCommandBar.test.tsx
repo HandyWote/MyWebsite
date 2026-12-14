@@ -110,6 +110,10 @@ describe("TerminalCommandBar", () => {
 		pressKey("Enter");
 		expect(pushMock).toHaveBeenLastCalledWith("/projects");
 
+		type("cd friends/");
+		pressKey("Enter");
+		expect(pushMock).toHaveBeenLastCalledWith("/friends");
+
 		type("home");
 		pressKey("Enter");
 		expect(pushMock).toHaveBeenLastCalledWith("/");
@@ -129,6 +133,7 @@ describe("TerminalCommandBar", () => {
 		pressKey("Enter");
 		// 显式断言帮助文本,与 SHELL_NAV_ITEMS 注册表解耦。
 		expect(screen.getByText(/^cd articles\/\s+open article list$/)).toBeInTheDocument();
+		expect(screen.getByText(/^cd friends\/\s+open friends wall$/)).toBeInTheDocument();
 	});
 
 	it("opens the latest article", () => {

@@ -32,6 +32,7 @@ const getHelpLines = (): string[] => {
 	const labelByHref = new Map([
 		["/", "return welcome page"],
 		["/articles", "open article list"],
+		["/friends", "open friends wall"],
 	]);
 	for (const item of SHELL_NAV_ITEMS) {
 		lines.push(toHelpLine(item.command, labelByHref.get(item.href) ?? item.label));

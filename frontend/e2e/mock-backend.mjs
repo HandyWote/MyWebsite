@@ -44,6 +44,14 @@ const siteBlocks = [
   },
 ];
 
+const friends = [
+  {
+    display_name: 'Octo Cat',
+    avatar_url: 'https://avatars.example.com/octocat.png',
+    link: 'https://octocat.example.com',
+  },
+];
+
 const articles = [
   {
     id: 101,
@@ -353,6 +361,11 @@ const server = http.createServer(async (request, response) => {
 
   if (url.pathname === '/api/site-blocks') {
     sendJson(response, 200, siteBlocks);
+    return;
+  }
+
+  if (url.pathname === '/api/friends') {
+    sendJson(response, 200, friends);
     return;
   }
 

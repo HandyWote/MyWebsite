@@ -9,10 +9,6 @@ import { ShellFlipProvider } from "./ShellFlipProvider";
 import { TerminalCommandBar } from "./TerminalCommandBar";
 import { SHELL_NAV_ITEMS, type ShellArticle } from "./shellUtils";
 
-/**
- * 各页语境的命令建议:cd 行从 SHELL_NAV_ITEMS 派生,
- * 新增导航项只需在注册表排除表中声明,不再逐组硬编码。
- */
 const buildSuggestions = (
 	exclude: readonly string[],
 	extras: string[] = [],
@@ -28,6 +24,7 @@ const SHELL_SUGGESTIONS = {
 	detail: buildSuggestions(["articles"], ["open prev", "open next", "exit"]),
 	list: buildSuggestions(["articles"], ["open latest"]),
 	projects: buildSuggestions(["projects"]),
+	friends: buildSuggestions(["friends"]),
 	default: buildSuggestions([]),
 };
 
@@ -39,6 +36,9 @@ const getShellState = (
 	}
 	if (activePath.startsWith("/projects")) {
 		return { cwd: "~/app/projects", detail: false };
+	}
+	if (activePath.startsWith("/friends")) {
+		return { cwd: "~/friends", detail: false };
 	}
 	if (activePath.startsWith("/games")) {
 		return { cwd: "~/app/games", detail: false };
@@ -77,9 +77,11 @@ export async function PublicShell({
 		? SHELL_SUGGESTIONS.detail
 		: activePath.startsWith("/projects")
 			? SHELL_SUGGESTIONS.projects
-			: activePath.startsWith("/articles")
-				? SHELL_SUGGESTIONS.list
-				: SHELL_SUGGESTIONS.default;
+			: activePath.startsWith("/friends")
+				? SHELL_SUGGESTIONS.friends
+				: activePath.startsWith("/articles")
+					? SHELL_SUGGESTIONS.list
+					: SHELL_SUGGESTIONS.default;
 
 	return (
 		<ScreenFrame>

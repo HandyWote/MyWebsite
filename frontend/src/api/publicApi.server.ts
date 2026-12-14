@@ -4,6 +4,7 @@ import { getBlockContent, SITE_BLOCK_DEFAULTS } from "@/config/siteBlocks";
 import {
 	articleCacheTag,
 	CACHE_TAGS,
+	friendsCachePolicy,
 	projectsCachePolicy,
 	publicDataPolicy,
 	type DataCachePolicy,
@@ -14,6 +15,7 @@ import type {
 	Article,
 	ArticlePage,
 	Avatar,
+	Friend,
 	GitHubRepo,
 	Project,
 	SiteBlock,
@@ -98,6 +100,24 @@ export async function getArticlesPageConfig() {
 		return getBlockContent(blocks, "articles_page");
 	} catch {
 		return { ...SITE_BLOCK_DEFAULTS.articles_page };
+	}
+}
+
+export async function getFriends() {
+	try {
+		const friends = await cachedServerRequest<Friend[]>(
+			API_ENDPOINTS.PUBLIC.FRIENDS,
+			friendsCachePolicy,
+		);
+		return {
+			friends: friends.filter((friend) => friend.link),
+			error: "",
+		};
+	} catch (error) {
+		return {
+			friends: [] as Friend[],
+			error: error instanceof Error ? error.message : "unable to load friends",
+		};
 	}
 }
 
