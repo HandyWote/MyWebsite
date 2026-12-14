@@ -1,0 +1,126 @@
+# 本地开发用：在 docker/ 目录内执行 `docker compose up -d --build`。
+# 与 compose.swarm.yaml 共享同一套 environment / healthcheck / deploy 定义；
+# 本文件额外补 build、本地 uploads 卷、宿主机数据库直连和启动顺序。
+# swarm 不支持的键（build / depends_on / extra_hosts / bind 卷）只在这里出现。
+services:
+  # 本地数据库；生产用 .env 里 DB_HOST 指向的外部库。
+  # postgres:
+  #   image: docker.1ms.run/postgres:16-alpine
+  #   container_name: mywebsite-postgres
+  #   environment:
+  #     POSTGRES_DB: ${DB_NAME:-mywebsite}
+  #     POSTGRES_USER: ${DB_USER:-postgres}
+  #     POSTGRES_PASSWORD: ${DB_PASSWORD:-password}
+  #     TZ: ${TZ:-Asia/Shanghai}
+  #   ports:
+  #     - 5432:5432
+  #   volumes:
+  #     - ./data/postgres_data:/var/lib/postgresql/data
+  #   networks:
+  #     - Web_network
+  #   restart: always
+  #   healthcheck:
+  #     test: ["CMD-SHELL", "pg_isready -U postgres -d mywebsite"]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 5
+  #     start_period: 5s
+
+  backend:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    image: git.unself.cn/handy_wote/mywebsite-backend:${IMAGE_TAG:-latest}
+    environment: &backend-env
+      PORT: ${PORT:-5000}
+      DB_HOST: ${DB_HOST:-host.docker.internal}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-password}
+      DB_NAME: ${DB_NAME:-mywebsite}
+      DB_SCHEMA: ${DB_SCHEMA:-public}
+      SECRET_KEY: ${SECRET_KEY:-dev-secret-key-change-in-production}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-dev-jwt-secret-change-in-production}
+      ADMIN_GITHUB_EMAIL: ${ADMIN_GITHUB_EMAIL:-}
+      UPLOAD_FOLDER: ${UPLOAD_FOLDER:-uploads}
+      MAX_CONTENT_LENGTH: ${MAX_CONTENT_LENGTH:-52428800}
+      ALLOWED_IMAGE_EXTENSIONS: ${ALLOWED_IMAGE_EXTENSIONS:-jpg,jpeg,png,webp}
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-local}
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+      S3_PUBLIC_BASE_URL: ${S3_PUBLIC_BASE_URL:-}
+      S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-false}
+      GITHUB_OAUTH_CLIENT_ID: ${GITHUB_OAUTH_CLIENT_ID:-}
+      GITHUB_OAUTH_CLIENT_SECRET: ${GITHUB_OAUTH_CLIENT_SECRET:-}
+      GITHUB_OAUTH_REDIRECT_URI: ${GITHUB_OAUTH_REDIRECT_URI:-}
+      NEXT_REVALIDATION_URL: >-
+        ${NEXT_REVALIDATION_URL:-http://next-web:3000/internal/revalidate}
+      REVALIDATION_TOKEN: ${REVALIDATION_TOKEN:-}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:4419}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-3.5-turbo}
+      OPENAI_API_URL: ${OPENAI_API_URL:-https://api.openai.com/v1}
+      JWT_ACCESS_TOKEN_EXPIRES: ${JWT_ACCESS_TOKEN_EXPIRES:-86400}
+      JWT_REMEMBER_TOKEN_EXPIRES: ${JWT_REMEMBER_TOKEN_EXPIRES:-604800}
+      COMMENT_LIMIT_ENABLED: ${COMMENT_LIMIT_ENABLED:-true}
+      COMMENT_LIMIT_TIME_WINDOW: ${COMMENT_LIMIT_TIME_WINDOW:-24}
+      COMMENT_LIMIT_MAX_COUNT: ${COMMENT_LIMIT_MAX_COUNT:-1}
+      COMMENT_LIMIT_EXEMPT_ADMIN: ${COMMENT_LIMIT_EXEMPT_ADMIN:-true}
+      LOGIN_RATE_LIMIT_MAX: ${LOGIN_RATE_LIMIT_MAX:-5}
+      LOGIN_RATE_LIMIT_WINDOW_MINUTES: ${LOGIN_RATE_LIMIT_WINDOW_MINUTES:-15}
+      TZ: ${TZ:-Asia/Shanghai}
+    dns: &dns
+      - 192.168.110.1
+      - 223.5.5.5
+    networks:
+      - Web_network
+    volumes:
+      - backend_uploads:/app/uploads
+    # 本地开发时数据库跑在宿主机上；生产 swarm 用 .env 里可达的 DB_HOST。
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck: &backend-health
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    deploy:
+      replicas: 1
+
+  next-web:
+    build:
+      context: ..
+      dockerfile: frontend/Dockerfile
+      args:
+        BACKEND_INTERNAL_URL: ${BACKEND_INTERNAL_URL:-http://backend:5000}
+        PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-http://localhost:4419}
+    image: git.unself.cn/handy_wote/mywebsite-next:${IMAGE_TAG:-latest}
+    environment: &next-env
+      NODE_ENV: production
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+      BACKEND_INTERNAL_URL: ${BACKEND_INTERNAL_URL:-http://backend:5000}
+      PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-http://localhost:4419}
+      REVALIDATION_TOKEN: ${REVALIDATION_TOKEN:-}
+      NEXT_TELEMETRY_DISABLED: 1
+    dns: *dns
+    networks:
+      - Web_network
+    ports:
+      - "4419:3000"
+    volumes:
+      - next_cache:/app/.next/cache
+    depends_on:
+      backend:
+        condition: service_healthy
+
+networks:
+  Web_network:
+
+volumes:
+  next_cache:
+  backend_uploads:
