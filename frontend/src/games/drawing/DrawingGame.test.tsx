@@ -232,7 +232,7 @@ function mockAuthedSession() {
 				status: 200,
 				json: async () => ({
 					code: 0,
-					data: { username: "octocat", provider: "github" },
+					data: { username: "octocat", provider: "github", role: "member" },
 				}),
 			} as Response;
 		}
@@ -265,7 +265,7 @@ function mockSubmitResponse(status: number, body: unknown): void {
 		if (url === "/api/auth/me") {
 			return jsonResponse(200, {
 				code: 0,
-				data: { username: "octocat", provider: "github" },
+				data: { username: "octocat", provider: "github", role: "member" },
 			});
 		}
 		return jsonResponse(200, {
@@ -683,7 +683,7 @@ describe("DrawingGame public canvas (P1)", () => {
 			}
 			return jsonResponse(200, {
 				code: 0,
-				data: { username: "octocat", provider: "github" },
+				data: { username: "octocat", provider: "github", role: "member" },
 			});
 		});
 		window.localStorage.setItem("token", "jwt-token");
@@ -725,7 +725,7 @@ describe("DrawingGame public canvas (P1)", () => {
 				return jsonResponse(200, { code: 0, data: { version: 5, strokes: [], updated_at: "" } });
 			}
 			if (url === "/api/auth/me") {
-				return jsonResponse(200, { code: 0, data: { username: "o", provider: "github" } });
+				return jsonResponse(200, { code: 0, data: { username: "o", provider: "github", role: "member" } });
 			}
 			return originalFetch?.(input, init) as Promise<Response>;
 		});
@@ -770,7 +770,7 @@ describe("DrawingGame public canvas (P1)", () => {
 				return jsonResponse(500, { message: "down" });
 			}
 			if (url === "/api/auth/me") {
-				return jsonResponse(200, { code: 0, data: { username: "o", provider: "github" } });
+				return jsonResponse(200, { code: 0, data: { username: "o", provider: "github", role: "member" } });
 			}
 			return jsonResponse(200, { code: 0, data: { version: 0, strokes: [], updated_at: "" } });
 		});
@@ -876,7 +876,7 @@ describe("DrawingGame public canvas (P1)", () => {
 		vi.mocked(fetch).mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
 			if (init?.method === "POST") throw new Error("network down");
 			if (String(input) === "/api/auth/me") {
-				return jsonResponse(200, { code: 0, data: { username: "o", provider: "github" } });
+				return jsonResponse(200, { code: 0, data: { username: "o", provider: "github", role: "member" } });
 			}
 			return jsonResponse(200, { code: 0, data: { version: 0, strokes: [], updated_at: "" } });
 		});
@@ -903,7 +903,7 @@ describe("DrawingGame public canvas (P1)", () => {
 				return jsonResponse(200, { code: 0, data: { version: 5, strokes: [], updated_at: "" } });
 			}
 			if (url === "/api/auth/me") {
-				return jsonResponse(200, { code: 0, data: { username: "o", provider: "github" } });
+				return jsonResponse(200, { code: 0, data: { username: "o", provider: "github", role: "member" } });
 			}
 			return jsonResponse(200, { code: 0, data: { version: 0, strokes: [], updated_at: "" } });
 		});
@@ -971,7 +971,7 @@ describe("DrawingGame public canvas (P1)", () => {
 				return jsonResponse(200, { code: 0, data: { version: 4, strokes: [strokeA, strokeB], updated_at: "" } });
 			}
 			if (url === "/api/auth/me") {
-				return jsonResponse(200, { code: 0, data: { username: "o", provider: "github" } });
+				return jsonResponse(200, { code: 0, data: { username: "o", provider: "github", role: "member" } });
 			}
 			return jsonResponse(200, { code: 0, data: { version: 0, strokes: [], updated_at: "" } });
 		});
@@ -1011,7 +1011,7 @@ describe("DrawingGame public canvas (P1)", () => {
 				return jsonResponse(200, { code: 0, data: { version: 5, strokes: [], updated_at: "" } });
 			}
 			if (url === "/api/auth/me") {
-				return jsonResponse(200, { code: 0, data: { username: "o", provider: "github" } });
+				return jsonResponse(200, { code: 0, data: { username: "o", provider: "github", role: "member" } });
 			}
 			return jsonResponse(200, { code: 0, data: { version: 0, strokes: [], updated_at: "" } });
 		});
@@ -1089,7 +1089,7 @@ describe("DrawingGame public canvas (P1)", () => {
 				return jsonResponse(200, { code: 0, data: { version: 2, status: "published" } });
 			}
 			if (url === "/api/auth/me") {
-				return jsonResponse(200, { code: 0, data: { username: "o", provider: "github" } });
+				return jsonResponse(200, { code: 0, data: { username: "o", provider: "github", role: "member" } });
 			}
 			return jsonResponse(200, { code: 0, data: { version: 0, strokes: [], updated_at: "" } });
 		});
@@ -1137,7 +1137,7 @@ describe("DrawingGame public canvas (P1)", () => {
 				return jsonResponse(500, { message: "down" });
 			}
 			if (url === "/api/auth/me") {
-				return jsonResponse(200, { code: 0, data: { username: "o", provider: "github" } });
+				return jsonResponse(200, { code: 0, data: { username: "o", provider: "github", role: "member" } });
 			}
 			return jsonResponse(200, { code: 0, data: { version: 0, strokes: [], updated_at: "" } });
 		});

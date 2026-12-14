@@ -28,6 +28,7 @@ vi.mock('@/hooks/useSession', () => ({
 const USER = {
   username: 'octocat',
   provider: 'github',
+  role: 'member',
   avatar_url: 'https://avatars.example/octocat.png',
 };
 

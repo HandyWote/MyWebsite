@@ -97,22 +97,18 @@ func TestLoadConfig_GithubOAuthFromEnv(t *testing.T) {
 	assert.Equal(t, "https://example.com/api/auth/github/callback", config.GithubOAuthRedirectURI)
 }
 
-func TestLoadConfig_LoginRateLimitDefaults(t *testing.T) {
-	os.Unsetenv("LOGIN_RATE_LIMIT_MAX")
-	os.Unsetenv("LOGIN_RATE_LIMIT_WINDOW_MINUTES")
+func TestLoadConfig_AdminGithubEmailDefault(t *testing.T) {
+	os.Unsetenv("ADMIN_GITHUB_EMAIL")
 
 	config := LoadConfig()
 
-	assert.Equal(t, 5, config.LoginRateLimitMax, "默认登录限流次数应为 5")
-	assert.Equal(t, 15, config.LoginRateLimitWindowMinutes, "默认登录限流窗口应为 15 分钟")
+	assert.Equal(t, "", config.AdminGithubEmail, "默认管理员 GitHub 邮箱应为空")
 }
 
-func TestLoadConfig_LoginRateLimitFromEnv(t *testing.T) {
-	t.Setenv("LOGIN_RATE_LIMIT_MAX", "10")
-	t.Setenv("LOGIN_RATE_LIMIT_WINDOW_MINUTES", "30")
+func TestLoadConfig_AdminGithubEmailFromEnv(t *testing.T) {
+	t.Setenv("ADMIN_GITHUB_EMAIL", "admin@example.com")
 
 	config := LoadConfig()
 
-	assert.Equal(t, 10, config.LoginRateLimitMax)
-	assert.Equal(t, 30, config.LoginRateLimitWindowMinutes)
+	assert.Equal(t, "admin@example.com", config.AdminGithubEmail)
 }

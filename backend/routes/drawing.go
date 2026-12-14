@@ -1,10 +1,6 @@
 package routes
 
 // 公共画布(Game Drawing)公共 GET/POST 与管理端投稿审核路由。
-//
-// 鉴权仿 comment.go 的 commentSessionUser(可选 Bearer,匿名→nil→401);
-// 限流仿 login 的包级 limiter(依赖注入,测试整体替换);审核链在
-// services 包,经 services.ModerateDrawingForRoutes 调用,测试打桩替换。
 
 import (
 	"encoding/json"
@@ -39,7 +35,7 @@ const (
 
 // drawingModerationLimiter 审核限流器(语义:审核 LLM 成本防护),按 cfg 的
 // DrawingModerationRateLimitMax/Window 实例化,默认禁用(未走 configureServices
-// 时),测试可整体替换以注入可控时钟(模式同 loginLimiter)。
+// 时),测试可整体替换以注入可控时钟。
 var drawingModerationLimiter = ratelimit.New(0, 0, nil)
 
 // drawingRepo 默认走真实仓库;测试可整体替换以注入独立内存库。admin 审核端
@@ -54,10 +50,6 @@ var drawingAdminRepo = drawingRepo
 // (模式同 githubUserUpserter / meUserLookup)。
 var servicesDrawingModeration = services.ModerateDrawingForRoutes
 
-// drawingSessionUser 解析画布投稿的会话身份,逻辑与 commentSessionUser 一致:
-// 无 Authorization / 非 Bearer / 解析失败 → nil;github → 尽力查 users 表补全
-// (查不到回退 claims.Username);password(含旧 token)→ 管理员。独立函数而非
-// 复用 commentSessionUser,让两处提示文案与将来演进互不牵连。
 func drawingSessionUser(c *gin.Context) *models.User {
 	authHeader := c.GetHeader("Authorization")
 	tokenString := strings.TrimPrefix(authHeader, "Bearer ")
@@ -74,21 +66,14 @@ func drawingSessionUser(c *gin.Context) *models.User {
 		return nil
 	}
 
-	switch claims.Provider {
-	case "github":
-		user, lookupErr := meUserLookup(c.Request.Context(), claims.Provider, claims.Username)
-		if lookupErr != nil {
-			return nil
-		}
-		if user == nil {
-			// users 表查不到:JWT 本身可信,回退 claims.Username。
-			return &models.User{Provider: "github", Username: claims.Username}
-		}
-		return user
-	default:
-		// 旧 token(无 provider 字段)按 "password" 兼容,与 middleware.JWTAuth 一致。
-		return &models.User{Provider: "password", Username: cfg.AdminUsername, DisplayName: cfg.AdminUsername}
+	user, lookupErr := meUserLookup(c.Request.Context(), "github", claims.Username)
+	if lookupErr != nil {
+		return nil
 	}
+	if user == nil {
+		return &models.User{Provider: "github", Username: claims.Username}
+	}
+	return user
 }
 
 // validateDrawingStrokes 服务端独立校验函数(表驱动测试锁定):笔画 1..2000,

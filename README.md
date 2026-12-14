@@ -6,15 +6,18 @@
 
 - 后端:Go 1.25 · Gin · GORM · PostgreSQL + pgvector
 - 前端:Next.js 16 · React 19 · MUI v9 · Three.js
-- 部署:Docker Swarm stack(Next standalone + Go API,单副本;Next 既是站点入口也反代 `/api`),GitHub Actions 构建镜像,Gitea Actions 部署
+- 部署:Docker Swarm stack(Next standalone + Go API,单副本;Next 既是站点入口也反代 `/api`),GitHub Actions 构建镜像,Arcane 平台读 `docker/compose.swarm.yaml` 托管
 
 ## 快速开始
 
 ```bash
+cd docker
 cp .env.example .env   # 按需修改
-docker compose up -d --build   # 本地带 build/override 起整套
+docker compose up -d --build   # 本地起整套(含 build、uploads 卷、启动顺序)
 # 访问 http://localhost:4419
 ```
+
+生产用 `docker/compose.swarm.yaml`:纯镜像、接外部 `cluster-net`、钉 worker 节点;生产 `.env` 不进仓库,在 Arcane 栈的环境变量里填。
 
 ## 开发约定
 

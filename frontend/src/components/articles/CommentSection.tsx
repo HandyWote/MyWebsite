@@ -90,11 +90,10 @@ export default function CommentSection({
 	const session = useSession();
 
 	const authedUser = session.status === "authed" ? session.user : null;
-	const isGithub = authedUser?.provider === "github";
-	const githubAuthor =
-		isGithub && authedUser
-			? authedUser.display_name || authedUser.username || ""
-			: "";
+	const identityName = authedUser
+		? authedUser.display_name || authedUser.username || ""
+		: "";
+	const isAdmin = authedUser?.role === "admin";
 
 	const fetchComments = useCallback(async (): Promise<void> => {
 		if (!articleId || demoMode) return;
@@ -163,11 +162,9 @@ export default function CommentSection({
 			await browserApi.post<unknown>(
 				API_ENDPOINTS.PUBLIC.CREATE_COMMENT(articleId),
 				{
-					author: isGithub ? githubAuthor : authedUser.username,
-					// 会话用户（/api/auth/me、登录响应）从不带 email，字段恒为空串；
-					// 保留字段是为了后端请求体契约不变（后端按 email 做风控分类）。
+					author: identityName,
 					email: "",
-					avatar_url: isGithub ? authedUser.avatar_url || "" : "",
+					avatar_url: authedUser.avatar_url || "",
 					content,
 				},
 			);
@@ -225,26 +222,17 @@ export default function CommentSection({
 										minHeight: 56,
 									}}
 								>
-									{isGithub ? (
-										<Avatar
-											src={authedUser.avatar_url || undefined}
-											sx={{ width: 32, height: 32 }}
-										>
-											{githubAuthor.charAt(0)}
-										</Avatar>
-									) : (
-										<Avatar
-											sx={{ width: 32, height: 32, bgcolor: "primary.main" }}
-										>
-											{authedUser.username.charAt(0)}
-										</Avatar>
-									)}
+									<Avatar
+										src={authedUser.avatar_url || undefined}
+										sx={{ width: 32, height: 32, bgcolor: "primary.main" }}
+									>
+										{identityName.charAt(0)}
+									</Avatar>
 									<Typography
 										variant="body2"
 										sx={{ fontFamily: "monospace", color: "text.secondary" }}
 									>
-										$ name {isGithub ? githubAuthor : authedUser.username}{" "}
-										({isGithub ? "github" : "admin"})
+										$ name {identityName} ({isAdmin ? "admin" : "github"})
 									</Typography>
 								</Box>
 							) : (
@@ -366,8 +354,6 @@ export default function CommentSection({
 					</>
 				}
 			>
-				{/* 登录方式不限于 GitHub（密码登录为保留方式），文案不写死提供商；
-				    不用 muted（#484f58 对比度仅 ~2.2:1），正文用 text.secondary 保证可读。 */}
 				<PixelTypography
 					variant="body2"
 					code

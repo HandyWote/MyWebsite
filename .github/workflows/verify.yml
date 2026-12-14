@@ -89,8 +89,10 @@ jobs:
           persist-credentials: false
           ref: ${{ inputs.ref || github.ref }}
 
-      - name: Validate compose file
-        run: docker compose config --quiet
+      - name: Validate compose files
+        run: |
+          docker compose -f docker/compose.yaml config --quiet
+          docker compose -f docker/compose.swarm.yaml config --quiet
 
       - name: Build backend image
         run: docker build -f backend/Dockerfile backend

@@ -46,14 +46,14 @@ var (
 	githubOAuthAuthorizeEndpoint = "https://github.com/login/oauth/authorize"
 	githubOAuthTokenEndpoint     = "https://github.com/login/oauth/access_token"
 	githubAPIUserEndpoint        = "https://api.github.com/user"
+	githubAPIEmailsEndpoint      = "https://api.github.com/user/emails"
 )
 
 var githubOAuthHTTPClient = &http.Client{Timeout: 10 * time.Second}
 
-// oauthExchangePayload is the data carried by a one-time code: everything the
-// exchange endpoint needs to mint a JWT and hand the frontend its return path.
 type oauthExchangePayload struct {
 	Username    string
+	Role        string
 	DisplayName string
 	AvatarURL   string
 	RedirectTo  string
@@ -251,6 +251,49 @@ func githubExchangeToken(ctx context.Context, cfg *config.Config, code string) (
 	return payload.AccessToken, nil
 }
 
+func githubFetchPrimaryEmail(ctx context.Context, accessToken string) (string, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, githubAPIEmailsEndpoint, nil)
+	if err != nil {
+		return "", fmt.Errorf("build emails request: %w", err)
+	}
+	req.Header.Set("Authorization", "Bearer "+accessToken)
+	req.Header.Set("Accept", "application/vnd.github+json")
+
+	resp, err := githubOAuthHTTPClient.Do(req)
+	if err != nil {
+		return "", fmt.Errorf("github emails endpoint: %w", err)
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if err != nil {
+		return "", fmt.Errorf("read emails response: %w", err)
+	}
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("github emails endpoint returned %d", resp.StatusCode)
+	}
+	var emails []struct {
+		Email    string `json:"email"`
+		Primary  bool   `json:"primary"`
+		Verified bool   `json:"verified"`
+	}
+	if err := json.Unmarshal(body, &emails); err != nil {
+		return "", fmt.Errorf("decode emails response: %w", err)
+	}
+	for _, email := range emails {
+		if email.Primary && email.Verified && email.Email != "" {
+			return email.Email, nil
+		}
+	}
+	return "", nil
+}
+
+func githubRoleForEmail(email, adminEmail string) string {
+	if adminEmail != "" && strings.EqualFold(strings.TrimSpace(email), adminEmail) {
+		return middleware.RoleAdmin
+	}
+	return middleware.RoleMember
+}
+
 // githubUserProfile is the subset of GET https://api.github.com/user that the
 // application persists.
 type githubUserProfile struct {
@@ -342,7 +385,7 @@ func GithubOAuthAuthorize(c *gin.Context) {
 	q.Set("client_id", cfg.GithubOAuthClientID)
 	q.Set("redirect_uri", cfg.GithubOAuthRedirectURI)
 	q.Set("state", state)
-	q.Set("scope", "read:user")
+	q.Set("scope", "read:user user:email")
 	authorizeURL.RawQuery = q.Encode()
 
 	c.Redirect(http.StatusFound, authorizeURL.String())
@@ -402,13 +445,18 @@ func GithubOAuthCallback(c *gin.Context) {
 		redirectWithError("github_error")
 		return
 	}
-	user, err := githubUserUpserter(c.Request.Context(), profile.ID, profile.Login, profile.Name, profile.AvatarURL, profile.Email)
+	email := profile.Email
+	if primaryEmail, emailErr := githubFetchPrimaryEmail(c.Request.Context(), accessToken); emailErr == nil && primaryEmail != "" {
+		email = primaryEmail
+	}
+	user, err := githubUserUpserter(c.Request.Context(), profile.ID, profile.Login, profile.Name, profile.AvatarURL, email)
 	if err != nil {
 		redirectWithError("github_error")
 		return
 	}
 	code, err := githubOAuthCodeStore.issue(oauthExchangePayload{
 		Username:    user.Username,
+		Role:        githubRoleForEmail(email, cfg.AdminGithubEmail),
 		DisplayName: user.DisplayName,
 		AvatarURL:   user.AvatarURL,
 		RedirectTo:  redirectTo,
@@ -443,7 +491,10 @@ func GithubOAuthExchange(c *gin.Context) {
 	}
 
 	cfg := config.LoadConfig()
-	token, err := middleware.GenerateToken(payload.Username, "github", cfg.JWTSecretKey, cfg.JWTAccessTokenExpires)
+	if payload.Role == "" {
+		payload.Role = middleware.RoleMember
+	}
+	token, err := middleware.GenerateToken(payload.Username, payload.Role, "github", cfg.JWTSecretKey, cfg.JWTAccessTokenExpires)
 	if err != nil {
 		utils.ErrorInternal(c, "Failed to generate token")
 		return
@@ -454,6 +505,7 @@ func GithubOAuthExchange(c *gin.Context) {
 		"user": gin.H{
 			"username":     payload.Username,
 			"provider":     "github",
+			"role":         payload.Role,
 			"avatar_url":   payload.AvatarURL,
 			"display_name": payload.DisplayName,
 		},

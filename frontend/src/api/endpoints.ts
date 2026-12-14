@@ -27,7 +27,6 @@ export const API_ENDPOINTS = {
     ME: '/api/auth/me',
   },
   ADMIN: {
-    LOGIN: '/api/admin/login',
     LOGOUT: '/api/admin/logout',
     VERIFY: () => '/api/admin/verify',
     SITE_BLOCKS: '/api/admin/site-blocks',

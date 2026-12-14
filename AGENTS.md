@@ -33,7 +33,7 @@
 
 - 后端(`cd backend`):`go test ./...` · `go vet ./...`
 - 前端(`cd frontend`):`npm ci` 后 `npm run lint`(0 警告)· `npm run typecheck` · `npm run test:run` · `npm run build`
-- Docker:`docker compose config --quiet` · 前后端镜像 `docker build`(verify.yml 中 docker-topology job)
+- Docker:`cd docker && docker compose config --quiet` · `docker compose -f docker/compose.swarm.yaml config --quiet` · 前后端镜像 `docker build`(verify.yml 中 docker-topology job)
 
 **缺一不可**。只跑部分门禁会"本地全绿、CI 红"。
 
@@ -52,8 +52,8 @@ Static assets are kept near the owning app, primarily under `frontend/public`.
 
 ## Build, Test, and Development Commands
 
-- `docker compose up -d --build`: build and run the full site, exposed at `http://localhost:4419`.
-- 生产用 `docker stack deploy -c docker-compose.yml mywebsite`（单副本）；本地 build、uploads 卷和启动顺序都在 `docker-compose.override.yml`。
+- `cd docker && docker compose up -d --build`: build and run the full site, exposed at `http://localhost:4419`。
+- 生产用 `docker/compose.swarm.yaml`(纯镜像、外部 `cluster-net`、钉 worker 节点),由 Arcane 平台托管;`.env` 在平台栈的环境变量里填,不进仓库。本地 build、uploads 卷和启动顺序只在 `docker/compose.yaml`。
 - 生产只有两个服务：`next-web` 是唯一对外入口（发布 `4419:3000`，外部网关做 TLS），它用 `next.config.ts` 的 rewrites 把 `/api`、`/uploads`、`/health` 反代到 `backend`；`backend` 不对外发布端口。改这两条契约要同步 `frontend/src/config/nextConfig.test.ts`。
 - `cd backend && go run main.go`: start the API locally on port `5000`.
 - `cd backend && go test ./...`: run all backend unit and route tests.
@@ -79,11 +79,11 @@ Recent history follows conventional-style messages such as `feat(routes): ...`, 
 
 ## Deploy Chain
 
-tag `v*` 推送(或手动 dispatch)→ GitHub `build.yml`:先过 verify 门禁 → 构建前后端镜像推 gitea registry(`git.unself.cn/handy_wote/mywebsite-*`)→ gitea `deploy.yml`(手动触发):SSH 到部署机 `git reset --hard origin/main` + `docker compose pull` + `docker stack deploy`(stack 名 `mywebsite`,副本 1)。部署机已设 `core.filemode=false`(NAS ACL 会改权限位,mode 差异是噪声不是改动)。
+tag `v*` 推送(或手动 dispatch)→ GitHub `build.yml`:先过 verify 门禁 → 构建前后端镜像推 gitea registry(`git.unself.cn/handy_wote/mywebsite-*`)→ 生产由 Arcane 平台读 `docker/compose.swarm.yaml` 拉新镜像部署。gitea `deploy.yml`(手动触发)保留作手动兑底:SSH 到部署机 `git reset --hard origin/main` + `docker compose -f docker/compose.swarm.yaml pull` + `docker stack deploy`(stack 名 `mywebsite`,副本 1)。部署机已设 `core.filemode=false`(NAS ACL 会改权限位,mode 差异是噪声不是改动)。
 
 ## Security & Configuration Tips
 
-Copy environment templates before local runs: `.env.example`, `backend/.env.example`, and `frontend/.env.example`. Do not commit secrets. Production deployments must override default admin, JWT, revalidation, application secret values, and `GITHUB_OAUTH_*` / `LOGIN_RATE_LIMIT_*`.
+Copy environment templates before local runs: `.env.example`, `backend/.env.example`, and `frontend/.env.example`. Do not commit secrets. Production deployments must override JWT, revalidation and application secret values, and `GITHUB_OAUTH_*` / `ADMIN_GITHUB_EMAIL`.
 
 ## Known Pitfalls(一行一条,细节在对应工单/PR)
 

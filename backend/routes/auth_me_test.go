@@ -41,6 +41,7 @@ func meResponseBody(t *testing.T, w *httptest.ResponseRecorder) struct {
 	Data struct {
 		Username    string `json:"username"`
 		Provider    string `json:"provider"`
+		Role        string `json:"role"`
 		DisplayName string `json:"display_name"`
 		AvatarURL   string `json:"avatar_url"`
 	} `json:"data"`
@@ -51,12 +52,23 @@ func meResponseBody(t *testing.T, w *httptest.ResponseRecorder) struct {
 		Data struct {
 			Username    string `json:"username"`
 			Provider    string `json:"provider"`
+			Role        string `json:"role"`
 			DisplayName string `json:"display_name"`
 			AvatarURL   string `json:"avatar_url"`
 		} `json:"data"`
 	}
 	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &resp))
 	return resp
+}
+
+func stubMeUserLookup(t *testing.T, user *models.User, err error) {
+	t.Helper()
+	oldLookup := meUserLookup
+	meUserLookup = func(_ context.Context, provider, username string) (*models.User, error) {
+		assert.Equal(t, "github", provider)
+		return user, err
+	}
+	t.Cleanup(func() { meUserLookup = oldLookup })
 }
 
 func TestMeNoToken(t *testing.T) {
@@ -79,11 +91,12 @@ func TestMeInvalidToken(t *testing.T) {
 	assert.JSONEq(t, `{"error":"not authenticated"}`, w.Body.String())
 }
 
-func TestMePasswordToken(t *testing.T) {
+func TestMeAdminRoleToken(t *testing.T) {
 	t.Setenv("JWT_SECRET_KEY", "test-jwt-secret")
+	stubMeUserLookup(t, nil, nil)
 	router := meTestRouter()
 
-	token, err := middleware.GenerateToken("admin", "password", "test-jwt-secret", 3600)
+	token, err := middleware.GenerateToken("admin", middleware.RoleAdmin, "github", "test-jwt-secret", 3600)
 	require.NoError(t, err)
 
 	w := meGet(t, router, token)
@@ -91,19 +104,21 @@ func TestMePasswordToken(t *testing.T) {
 	require.Equal(t, http.StatusOK, w.Code)
 	resp := meResponseBody(t, w)
 	assert.Equal(t, "admin", resp.Data.Username)
-	assert.Equal(t, "password", resp.Data.Provider)
-	// 管理员只回 username/provider，无展示字段。
+	assert.Equal(t, "github", resp.Data.Provider)
+	assert.Equal(t, middleware.RoleAdmin, resp.Data.Role)
 	assert.Empty(t, resp.Data.DisplayName)
 	assert.Empty(t, resp.Data.AvatarURL)
 }
 
-func TestMeLegacyTokenDefaultsToPasswordProvider(t *testing.T) {
-	// 旧 token（升级前签发）无 provider 字段 → 按 "password" 兼容，与 JWTAuth 一致。
+func TestMeLegacyTokenWithoutRoleIsMember(t *testing.T) {
 	t.Setenv("JWT_SECRET_KEY", "test-jwt-secret")
+	t.Setenv("ADMIN_GITHUB_EMAIL", "admin@example.com")
+	stubMeUserLookup(t, nil, nil)
 	router := meTestRouter()
 
 	legacy := jwt.NewWithClaims(jwt.SigningMethodHS256, middleware.Claims{
 		Username: "oldadmin",
+		Provider: "password",
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour)),
 		},
@@ -116,7 +131,8 @@ func TestMeLegacyTokenDefaultsToPasswordProvider(t *testing.T) {
 	require.Equal(t, http.StatusOK, w.Code)
 	resp := meResponseBody(t, w)
 	assert.Equal(t, "oldadmin", resp.Data.Username)
-	assert.Equal(t, "password", resp.Data.Provider)
+	assert.Equal(t, "github", resp.Data.Provider)
+	assert.Equal(t, middleware.RoleMember, resp.Data.Role)
 }
 
 func TestMeGithubTokenEnrichesFromUsersTable(t *testing.T) {
@@ -135,7 +151,7 @@ func TestMeGithubTokenEnrichesFromUsersTable(t *testing.T) {
 	}
 	defer func() { meUserLookup = oldLookup }()
 
-	token, err := middleware.GenerateToken("octocat", "github", "test-jwt-secret", 3600)
+	token, err := middleware.GenerateToken("octocat", middleware.RoleMember, "github", "test-jwt-secret", 3600)
 	require.NoError(t, err)
 
 	w := meGet(t, meTestRouter(), token)
@@ -144,12 +160,13 @@ func TestMeGithubTokenEnrichesFromUsersTable(t *testing.T) {
 	resp := meResponseBody(t, w)
 	assert.Equal(t, "octocat", resp.Data.Username)
 	assert.Equal(t, "github", resp.Data.Provider)
+	assert.Equal(t, middleware.RoleMember, resp.Data.Role)
 	assert.Equal(t, "Octo Cat", resp.Data.DisplayName)
 	assert.Equal(t, "https://avatars.example.com/octocat.png", resp.Data.AvatarURL)
 }
 
 func TestMeGithubTokenWithoutUserRow(t *testing.T) {
-	// users 表查不到（或查询失败）→ 只回 username/provider，不 500。
+	// users 表查不到（或查询失败）→ 只回 username/provider/role，不 500。
 	t.Setenv("JWT_SECRET_KEY", "test-jwt-secret")
 
 	oldLookup := meUserLookup
@@ -158,7 +175,7 @@ func TestMeGithubTokenWithoutUserRow(t *testing.T) {
 	}
 	defer func() { meUserLookup = oldLookup }()
 
-	token, err := middleware.GenerateToken("ghost", "github", "test-jwt-secret", 3600)
+	token, err := middleware.GenerateToken("ghost", middleware.RoleMember, "github", "test-jwt-secret", 3600)
 	require.NoError(t, err)
 
 	w := meGet(t, meTestRouter(), token)
@@ -167,6 +184,7 @@ func TestMeGithubTokenWithoutUserRow(t *testing.T) {
 	resp := meResponseBody(t, w)
 	assert.Equal(t, "ghost", resp.Data.Username)
 	assert.Equal(t, "github", resp.Data.Provider)
+	assert.Equal(t, middleware.RoleMember, resp.Data.Role)
 	assert.Empty(t, resp.Data.DisplayName)
 	assert.Empty(t, resp.Data.AvatarURL)
 }
