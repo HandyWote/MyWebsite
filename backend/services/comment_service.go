@@ -29,6 +29,10 @@ func (s *CommentService) CountRecentBy(field, value string, since time.Time) (in
 	return s.repository.CountRecentBy(context.Background(), field, value, since)
 }
 
+func (s *CommentService) CountRecentByUserID(userID uint, since time.Time) (int64, error) {
+	return s.repository.CountRecentByUserID(context.Background(), userID, since)
+}
+
 func (s *CommentService) Create(comment *models.Comment) error {
 	return s.repository.Create(context.Background(), comment)
 }

@@ -142,11 +142,8 @@ export interface CommentPage {
   total?: number;
 }
 
-/** 新建评论请求体（身份来自会话，匿名不可提交）。 */
+/** 新建评论请求体：身份由服务端会话决定，客户端只提交正文。 */
 export interface CommentInput {
-  author: string;
-  email?: string;
-  avatar_url?: string;
   content: string;
 }
 

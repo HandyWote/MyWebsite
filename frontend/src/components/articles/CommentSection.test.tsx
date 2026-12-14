@@ -199,21 +199,54 @@ describe("CommentSection submit identity", () => {
 		window.localStorage.clear();
 	});
 
-	it("posts the GitHub identity for logged-in users", async () => {
+	it("posts only the content and appends the created comment without refetching", async () => {
 		sessionMock.status = "authed";
 		sessionMock.user = githubUser;
+		apiPostMock.mockResolvedValue({
+			id: 99,
+			author: "Octo Cat",
+			avatar_url: "https://avatars.example.com/octocat.png",
+			content: "hello from github",
+			created_at: "2026-08-03T00:00:00Z",
+		});
 		renderSection();
 		typeMessage("hello from github");
 		fireEvent.click(screen.getByText("> submit"));
 
 		await waitFor(() => {
 			expect(apiPostMock).toHaveBeenCalledWith("/api/articles/7/comments", {
-				author: "Octo Cat",
-				email: "",
-				avatar_url: "https://avatars.example.com/octocat.png",
 				content: "hello from github",
 			});
 		});
+		expect(await screen.findByText("hello from github")).toBeInTheDocument();
+		expect(apiGetMock).toHaveBeenCalledTimes(1);
+		expect(notificationMock.success).toHaveBeenCalledWith("评论发布成功！");
+	});
+
+	it("keeps the list unchanged when the server returns no created comment", async () => {
+		sessionMock.status = "authed";
+		sessionMock.user = githubUser;
+		apiGetMock.mockResolvedValue({
+			comments: [
+				{
+					id: 1,
+					author: "other",
+					content: "existing",
+					created_at: "2026-08-01T00:00:00Z",
+				},
+			],
+		});
+		apiPostMock.mockResolvedValue({});
+		renderSection();
+		await screen.findByText("existing");
+		typeMessage("posted");
+		fireEvent.click(screen.getByText("> submit"));
+
+		await waitFor(() => {
+			expect(notificationMock.success).toHaveBeenCalled();
+		});
+		expect(screen.getByText("existing")).toBeInTheDocument();
+		expect(apiGetMock).toHaveBeenCalledTimes(1);
 	});
 
 	it("shows the server message when the backend rejects with 401", async () => {

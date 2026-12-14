@@ -26,10 +26,25 @@ func GetComments(c *gin.Context) {
 		return
 	}
 
+	items := make([]map[string]interface{}, 0, len(comments))
+	for _, comment := range comments {
+		items = append(items, buildPublicComment(comment))
+	}
+
 	utils.Success(c, gin.H{
-		"comments": comments,
-		"total":    len(comments),
+		"comments": items,
+		"total":    len(items),
 	})
+}
+
+func buildPublicComment(comment models.Comment) map[string]interface{} {
+	return map[string]interface{}{
+		"id":         comment.ID,
+		"author":     comment.Author,
+		"avatar_url": comment.AvatarURL,
+		"content":    comment.Content,
+		"created_at": comment.CreatedAt,
+	}
 }
 
 func commentSessionUser(c *gin.Context) *models.User {
@@ -65,7 +80,6 @@ func CreateComment(c *gin.Context) {
 		return
 	}
 
-	// 会话鉴权在限流/入库之前：未登录一律 401。
 	identity := commentSessionUser(c)
 	if identity == nil {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "请先登录后再评论"})
@@ -73,8 +87,6 @@ func CreateComment(c *gin.Context) {
 	}
 
 	var input struct {
-		Author  string `json:"author"` // 客户端提交的作者名不再被信任，服务端恒覆盖
-		Email   string `json:"email"`
 		Content string `json:"content" binding:"required"`
 	}
 
@@ -84,22 +96,16 @@ func CreateComment(c *gin.Context) {
 	}
 
 	cfg := config.LoadConfig()
-	identityEmail := strings.TrimSpace(input.Email)
 	identityIP := strings.TrimSpace(c.ClientIP())
-	identifier := buildCommentLimiterIdentity(identityEmail, identityIP)
 
-	// 评论限制检查 - 按小时且按用户维度
 	if cfg.CommentLimitEnabled {
 		hoursAgo := time.Now().Add(-time.Duration(cfg.CommentLimitTimeWindow) * time.Hour)
 		var count int64
 		var err error
-		switch {
-		case identityEmail != "":
-			count, err = commentService.CountRecentBy("email", identityEmail, hoursAgo)
-		case identityIP != "":
+		if identity.ID > 0 {
+			count, err = commentService.CountRecentByUserID(identity.ID, hoursAgo)
+		} else if identityIP != "" {
 			count, err = commentService.CountRecentBy("ip_address", identityIP, hoursAgo)
-		default:
-			count, err = commentService.CountRecentBy("author", identifier, hoursAgo)
 		}
 		if err == nil && count >= int64(cfg.CommentLimitMaxCount) {
 			c.JSON(http.StatusTooManyRequests, utils.Response{
@@ -112,15 +118,14 @@ func CreateComment(c *gin.Context) {
 
 	comment := models.Comment{
 		ArticleID: id,
+		UserID:    identity.ID,
 		Author:    identity.DisplayName,
-		Email:     input.Email,
+		Email:     strings.TrimSpace(identity.Email),
 		Content:   input.Content,
 		IPAddress: identityIP,
 		UserAgent: c.GetHeader("User-Agent"),
-		Status:    "pending",
+		Status:    "normal",
 	}
-	// 身份字段一律取服务端会话身份（防伪造）：DisplayName 为空时回退 Username；
-	// 头像仅 GitHub 用户有（users 表），管理员无头像。
 	if comment.Author == "" {
 		comment.Author = identity.Username
 	}
@@ -132,14 +137,4 @@ func CreateComment(c *gin.Context) {
 	}
 
 	utils.Success(c, comment)
-}
-
-func buildCommentLimiterIdentity(email, ip string) string {
-	if email != "" {
-		return email
-	}
-	if ip != "" {
-		return ip
-	}
-	return "anonymous"
 }
