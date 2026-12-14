@@ -11,11 +11,17 @@ describe('site blocks defaults', () => {
   });
 
   it('returns normalized object content when block exists', () => {
-    const blocks = [{ name: 'projects_page', content: { github_username: 'Foo' } }];
+    const blocks = [{ name: 'projects_page', content: { github_username: 'Foo', github_sources: ['Foo', 'UN-Self'] } }];
     expect(getBlockContent(blocks, 'projects_page')).toEqual({
       ...SITE_BLOCK_DEFAULTS.projects_page,
       github_username: 'Foo',
+      github_sources: ['Foo', 'UN-Self'],
     });
+  });
+
+  it('keeps github_sources default when online content omits it', () => {
+    const blocks = [{ name: 'projects_page', content: { github_username: 'Foo' } }];
+    expect(getBlockContent(blocks, 'projects_page').github_sources).toEqual(SITE_BLOCK_DEFAULTS.projects_page.github_sources);
   });
 
   it('falls back to defaults for non-object content', () => {

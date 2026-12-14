@@ -159,7 +159,7 @@ function mapRepo(repo: GitHubRepo): Project {
 }
 
 async function fetchGitHubRepoPage(
-	username: string,
+	resourcePath: string,
 	sort: string,
 	perPage: number,
 	page: number,
@@ -173,7 +173,7 @@ async function fetchGitHubRepoPage(
 		},
 	};
 	const response = await fetch(
-		`https://api.github.com/users/${encodeURIComponent(username)}/repos?sort=${encodeURIComponent(sort)}&per_page=${perPage}&page=${page}`,
+		`https://api.github.com/${resourcePath}?sort=${encodeURIComponent(sort)}&per_page=${perPage}&page=${page}`,
 		requestInit,
 	);
 	if (!response.ok) throw new Error(`GitHub API error: ${response.status}`);
@@ -181,6 +181,47 @@ async function fetchGitHubRepoPage(
 	if (!Array.isArray(repos))
 		throw new Error("GitHub API returned an invalid repository list");
 	return repos as GitHubRepo[];
+}
+
+async function collectRepoPages(
+	fetchPage: (page: number) => Promise<GitHubRepo[]>,
+	perPage: number,
+	namePrefix?: string,
+): Promise<GitHubRepo[]> {
+	const repos: GitHubRepo[] = [];
+	for (let page = 1; page <= MAX_GITHUB_REPO_PAGES; page += 1) {
+		const pageRepos = await fetchPage(page);
+		repos.push(
+			...pageRepos.map((repo) =>
+				namePrefix ? { ...repo, name: `${namePrefix}/${repo.name}` } : repo,
+			),
+		);
+		if (pageRepos.length < perPage) break;
+	}
+	return repos;
+}
+
+async function fetchGitHubSourceRepos(
+	source: string,
+	sort: string,
+	perPage: number,
+): Promise<GitHubRepo[]> {
+	const name = encodeURIComponent(source.trim());
+	try {
+		return await collectRepoPages(
+			(page) => fetchGitHubRepoPage(`users/${name}/repos`, sort, perPage, page),
+			perPage,
+		);
+	} catch (error) {
+		if (!(error instanceof Error) || error.message !== "GitHub API error: 404") {
+			throw error;
+		}
+		return await collectRepoPages(
+			(page) => fetchGitHubRepoPage(`orgs/${name}/repos`, sort, perPage, page),
+			perPage,
+			source.trim(),
+		);
+	}
 }
 
 export function clearProjectsStaleFallback(): void {
@@ -196,25 +237,31 @@ export async function getProjects() {
 		);
 		config = getBlockContent(blocks, "projects_page");
 	} catch {
-		// The configured defaults keep the projects page useful when profile data is unavailable.
+		config = { ...SITE_BLOCK_DEFAULTS.projects_page };
 	}
-	const username = String(
-		config.github_username || SITE_BLOCK_DEFAULTS.projects_page.github_username,
-	);
+	const sources = (Array.isArray(config.github_sources) ? config.github_sources : [])
+		.map((source) => String(source || "").trim())
+		.filter(Boolean);
+	if (sources.length === 0) {
+		sources.push(
+			String(
+				config.github_username ||
+					SITE_BLOCK_DEFAULTS.projects_page.github_username,
+			),
+		);
+	}
 	const sort = String(config.sort || SITE_BLOCK_DEFAULTS.projects_page.sort);
 	const perPage = Math.min(100, Math.max(1, Number(config.per_page) || 100));
-	const cacheKey = `${username}:${sort}:${perPage}`;
+	const cacheKey = `${sources.join(",")}:${sort}:${perPage}`;
 	try {
 		const repos: GitHubRepo[] = [];
-		for (let page = 1; page <= MAX_GITHUB_REPO_PAGES; page += 1) {
-			const pageRepos = await fetchGitHubRepoPage(
-				username,
-				sort,
-				perPage,
-				page,
-			);
-			repos.push(...pageRepos);
-			if (pageRepos.length < perPage) break;
+		const seenRepoIds = new Set<number>();
+		for (const source of sources) {
+			for (const repo of await fetchGitHubSourceRepos(source, sort, perPage)) {
+				if (seenRepoIds.has(repo.id)) continue;
+				seenRepoIds.add(repo.id);
+				repos.push(repo);
+			}
 		}
 		const projects = repos.map(mapRepo).sort((a, b) => b.stars - a.stars);
 		staleProjects.set(cacheKey, projects);

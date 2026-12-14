@@ -37,10 +37,15 @@ const response = (
 	json: vi.fn().mockResolvedValue(repos),
 });
 
-const projectsBlock = (perPage = 100) => [
+const projectsBlock = (perPage = 100, extra = {}) => [
 	{
 		name: "projects_page",
-		content: { github_username: "octocat", sort: "updated", per_page: perPage },
+		content: {
+			github_username: "octocat",
+			sort: "updated",
+			per_page: perPage,
+			...extra,
+		},
 	},
 ];
 
@@ -211,5 +216,78 @@ describe("getProjects", () => {
 			stale: false,
 			error: "GitHub API error: 503",
 		});
+	});
+
+	it("falls back to the org endpoint when the user endpoint 404s and prefixes repo names with the owner", async () => {
+		serverRequestMock.mockResolvedValue(
+			projectsBlock(100, { github_sources: ["UN-Self"] }),
+		);
+		const orgRepo = { ...repo(9), name: "unself" };
+		const fetchMock = vi
+			.fn()
+			.mockResolvedValueOnce(response([], false, 404))
+			.mockResolvedValueOnce(response([orgRepo]));
+		vi.stubGlobal("fetch", fetchMock);
+
+		const result = await getProjects();
+
+		expect(fetchMock).toHaveBeenCalledTimes(2);
+		expect(fetchMock.mock.calls[0][0]).toContain(
+			"https://api.github.com/users/UN-Self/repos",
+		);
+		expect(fetchMock.mock.calls[1][0]).toContain(
+			"https://api.github.com/orgs/UN-Self/repos",
+		);
+		expect(result.error).toBe("");
+		expect(result.projects).toHaveLength(1);
+		expect(result.projects[0]).toMatchObject({
+			id: 9,
+			name: "UN-Self/unself",
+			url: "https://github.com/octocat/repo-9",
+		});
+	});
+
+	it("merges repos across sources, dedupes by repo id, and keeps star descending order", async () => {
+		serverRequestMock.mockResolvedValue(
+			projectsBlock(100, { github_sources: ["octocat", "UN-Self"] }),
+		);
+		const fetchMock = vi
+			.fn()
+			.mockResolvedValueOnce(response([repo(1), repo(9)]))
+			.mockResolvedValueOnce(response([], false, 404))
+			.mockResolvedValueOnce(response([repo(9), repo(3)]));
+		vi.stubGlobal("fetch", fetchMock);
+
+		const result = await getProjects();
+
+		expect(fetchMock.mock.calls.map((call) => call[0])).toEqual([
+			expect.stringContaining("users/octocat/repos"),
+			expect.stringContaining("users/UN-Self/repos"),
+			expect.stringContaining("orgs/UN-Self/repos"),
+		]);
+		expect(result.projects.map((project) => project.id)).toEqual([9, 3, 1]);
+		expect(result.projects[0].name).toBe("repo-9");
+		expect(result.projects[1].name).toBe("UN-Self/repo-3");
+		expect(result.projects[2].name).toBe("repo-1");
+	});
+
+	it("does not request extra sources and falls back to github_username when github_sources is empty", async () => {
+		serverRequestMock.mockResolvedValue(
+			projectsBlock(100, { github_sources: [] }),
+		);
+		const fetchMock = vi
+			.fn()
+			.mockResolvedValueOnce(response([repo(1)]))
+			.mockResolvedValueOnce(response([]));
+		vi.stubGlobal("fetch", fetchMock);
+
+		const result = await getProjects();
+
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+		expect(fetchMock.mock.calls[0][0]).toContain(
+			"https://api.github.com/users/octocat/repos",
+		);
+		expect(result.projects).toHaveLength(1);
+		expect(result.error).toBe("");
 	});
 });

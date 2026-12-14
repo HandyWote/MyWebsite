@@ -6,6 +6,7 @@ import { siteBlockApi } from '@/api/siteBlockApi';
 import { withLoading } from '@/api/withLoading';
 import type {
   HomeContent,
+  ProjectsPageContent,
   SiteBlock,
   SiteBlockForm,
   SiteBlockPayload,
@@ -23,9 +24,25 @@ const pickHomeFields = (source: HomeContent = {}): HomeContent =>
     return acc;
   }, {});
 
+const pickProjectsFields = (source: Partial<ProjectsPageContent> = {}): ProjectsPageContent => {
+  const defaults = SITE_BLOCK_DEFAULTS.projects_page;
+  const sources = Array.isArray(source.github_sources)
+    ? source.github_sources.map((item) => String(item || '').trim()).filter(Boolean)
+    : [];
+  return {
+    github_username: source.github_username ?? defaults.github_username,
+    github_sources: sources.length > 0 ? sources : defaults.github_sources,
+    per_page: source.per_page ?? defaults.per_page,
+    sort: source.sort ?? defaults.sort,
+    empty_text: source.empty_text ?? defaults.empty_text,
+    error_text: source.error_text ?? defaults.error_text,
+  };
+};
+
 const createInitialForm = (): SiteBlockForm => ({
   home: pickHomeFields(SITE_BLOCK_DEFAULTS.home),
   sidebar: { ...SITE_BLOCK_DEFAULTS.sidebar },
+  projects_page: { ...SITE_BLOCK_DEFAULTS.projects_page },
 });
 
 const normalizeBlocksToForm = (blocks: SiteBlock[]): SiteBlockForm => {
@@ -33,6 +50,7 @@ const normalizeBlocksToForm = (blocks: SiteBlock[]): SiteBlockForm => {
   return {
     home: pickHomeFields(home),
     sidebar: getBlockContent(blocks, 'sidebar'),
+    projects_page: getBlockContent(blocks, 'projects_page'),
   };
 };
 
@@ -93,6 +111,7 @@ const useSiteBlockStore = create<SiteBlockState>()((set, get) => ({
         blocks: [
           { name: 'home', content: pickHomeFields(form.home) },
           { name: 'sidebar', content: form.sidebar },
+          { name: 'projects_page', content: pickProjectsFields(form.projects_page) },
         ],
       };
       await siteBlockApi.saveBlocks(payload);
@@ -100,5 +119,5 @@ const useSiteBlockStore = create<SiteBlockState>()((set, get) => ({
   },
 }));
 
-export { pickHomeFields };
+export { pickHomeFields, pickProjectsFields };
 export default useSiteBlockStore;

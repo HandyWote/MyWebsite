@@ -68,6 +68,14 @@ const EMPTY_FORM = {
     github_calendar_url: 'https://ghchart.rshah.org/HandyWote',
   },
   sidebar: { social_links: [], education: [], tech_stack: [] },
+  projects_page: {
+    github_username: 'HandyWote',
+    github_sources: ['HandyWote'],
+    per_page: 100,
+    sort: 'updated',
+    empty_text: 'No projects found.',
+    error_text: 'Failed to fetch projects.',
+  },
 };
 
 const getSaveButton = () => screen.getByRole('button', { name: '保存配置' });
@@ -157,7 +165,7 @@ describe('FrontendConfigManager', () => {
     const homeBlock = savedPayload.blocks.find((item) => item.name === 'home');
     if (!homeBlock) throw new Error('home block was not submitted');
 
-    expect(savedPayload.blocks.map((item) => item.name)).toEqual(['home', 'sidebar']);
+    expect(savedPayload.blocks.map((item) => item.name)).toEqual(['home', 'sidebar', 'projects_page']);
     expect(homeBlock.content).toEqual({
       title: expect.any(String),
       subtitle: expect.any(String),
