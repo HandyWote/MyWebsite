@@ -159,19 +159,14 @@ export default function CommentSection({
 
 		try {
 			setSubmittingComment(true);
-			await browserApi.post<unknown>(
+			const created = await browserApi.post<Comment>(
 				API_ENDPOINTS.PUBLIC.CREATE_COMMENT(articleId),
-				{
-					author: identityName,
-					email: "",
-					avatar_url: authedUser.avatar_url || "",
-					content,
-				},
+				{ content },
 			);
 
 			setNewComment("");
 			saveCommentDraft(articleId, "");
-			await fetchComments();
+			if (created?.id) setComments((prev) => [created, ...prev]);
 			notify.success("评论发布成功！");
 		} catch (error) {
 			if (error instanceof ApiError && error.status === 429) {

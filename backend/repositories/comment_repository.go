@@ -32,6 +32,12 @@ func (r *CommentRepository) CountRecentBy(ctx context.Context, field, value stri
 	return count, err
 }
 
+func (r *CommentRepository) CountRecentByUserID(ctx context.Context, userID uint, since time.Time) (int64, error) {
+	var count int64
+	err := r.db(ctx).Model(&models.Comment{}).Where("user_id = ? AND created_at > ?", userID, since).Count(&count).Error
+	return count, err
+}
+
 func (r *CommentRepository) Create(ctx context.Context, comment *models.Comment) error {
 	return r.db(ctx).Create(comment).Error
 }

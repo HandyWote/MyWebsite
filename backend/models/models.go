@@ -30,13 +30,14 @@ func (Article) TableName() string {
 type Comment struct {
 	ID        uint      `gorm:"primaryKey" json:"id"`
 	ArticleID uint      `gorm:"index;not null" json:"article_id"`
+	UserID    uint      `gorm:"index" json:"-"`
 	Author    string    `gorm:"size:100;not null" json:"author"`
 	Email     string    `gorm:"size:255" json:"email"`
-	AvatarURL string    `gorm:"size:512" json:"avatar_url"` // GitHub 头像链接，仅存 URL 不存文件
+	AvatarURL string    `gorm:"size:512" json:"avatar_url"`
 	Content   string    `gorm:"type:text;not null" json:"content"`
-	IPAddress string    `gorm:"size:45" json:"ip_address"`            // 记录IP地址
-	UserAgent string    `gorm:"type:text" json:"user_agent"`          // 记录用户代理
-	Status    string    `gorm:"size:20;default:normal" json:"status"` // normal, pending, spam
+	IPAddress string    `gorm:"size:45" json:"ip_address"`
+	UserAgent string    `gorm:"type:text" json:"user_agent"`
+	Status    string    `gorm:"size:20;default:normal" json:"status"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 }
