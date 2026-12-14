@@ -85,9 +85,9 @@ describe("MobileShellNav", () => {
 			"href",
 			"/articles",
 		);
-		expect(screen.getByRole("link", { name: /games/ })).toHaveAttribute(
+		expect(screen.getByRole("link", { name: /projects/ })).toHaveAttribute(
 			"href",
-			"/games",
+			"/projects",
 		);
 	});
 

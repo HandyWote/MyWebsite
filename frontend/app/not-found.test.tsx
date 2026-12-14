@@ -32,11 +32,11 @@ describe("not-found page", () => {
 		).toBeInTheDocument();
 		expect(screen.getByTestId("terminal-404-ascii")).toBeInTheDocument();
 
-		// did you mean 建议(抽一条:cd games/ 链接指向 /games)
+		// did you mean 建议
 		expect(screen.getByText("did you mean:")).toBeInTheDocument();
 		expect(
-			screen.getByRole("link", { name: "cd games/" }),
-		).toHaveAttribute("href", "/games");
+			screen.getByRole("link", { name: "cd articles/" }),
+		).toHaveAttribute("href", "/articles");
 
 		// 底部命令栏(真实 TerminalCommandBar)
 		expect(
