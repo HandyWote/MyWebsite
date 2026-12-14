@@ -160,6 +160,10 @@ func installDrawingModerationCaptureStub(t *testing.T, verdict services.DrawingV
 }
 
 // drawingCapturedStrokeIDs 取捕获到的最后一次审核输入的笔画 id 列表。
+type fakeClock struct{ now time.Time }
+
+func (f *fakeClock) Now() time.Time { return f.now }
+
 func drawingCapturedStrokeIDs(t *testing.T, calls *[][]services.DrawingStroke) []string {
 	t.Helper()
 	require.NotEmpty(t, *calls, "审核链应被调用过")
@@ -181,7 +185,7 @@ func installDrawingLimiter(t *testing.T, limiter *ratelimit.Limiter) {
 
 func githubTokenForTest(t *testing.T) string {
 	t.Helper()
-	token, err := middleware.GenerateToken("octocat", "github", "test-jwt-secret", 3600)
+	token, err := middleware.GenerateToken("octocat", middleware.RoleMember, "github", "test-jwt-secret", 3600)
 	require.NoError(t, err)
 	return token
 }
@@ -199,7 +203,7 @@ func installGithubUserLookup(t *testing.T) {
 
 func adminTokenForTest(t *testing.T) string {
 	t.Helper()
-	token, err := middleware.GenerateToken("admin", "password", "test-jwt-secret", 3600)
+	token, err := middleware.GenerateToken("admin", middleware.RoleAdmin, "github", "test-jwt-secret", 3600)
 	require.NoError(t, err)
 	return token
 }
@@ -455,7 +459,7 @@ func TestCreateDrawingCanvasAdminTokenAlsoAllowed(t *testing.T) {
 	ensureDrawingTables(t)
 	resetDrawing(t)
 	t.Setenv("JWT_SECRET_KEY", "test-jwt-secret")
-	t.Setenv("ADMIN_USERNAME", "test-admin")
+	installGithubUserLookup(t)
 
 	installDrawingModerationStub(t, services.DrawingClean, "", nil)
 

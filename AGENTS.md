@@ -83,7 +83,7 @@ tag `v*` 推送(或手动 dispatch)→ GitHub `build.yml`:先过 verify 门禁 �
 
 ## Security & Configuration Tips
 
-Copy environment templates before local runs: `.env.example`, `backend/.env.example`, and `frontend/.env.example`. Do not commit secrets. Production deployments must override default admin, JWT, revalidation, application secret values, and `GITHUB_OAUTH_*` / `LOGIN_RATE_LIMIT_*`.
+Copy environment templates before local runs: `.env.example`, `backend/.env.example`, and `frontend/.env.example`. Do not commit secrets. Production deployments must override JWT, revalidation and application secret values, and `GITHUB_OAUTH_*` / `ADMIN_GITHUB_EMAIL`.
 
 ## Known Pitfalls(一行一条,细节在对应工单/PR)
 

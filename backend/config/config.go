@@ -20,8 +20,7 @@ type Config struct {
 	SecretKey    string
 	JWTSecretKey string
 
-	AdminUsername string
-	AdminPassword string
+	AdminGithubEmail string
 
 	UploadFolder           string
 	MaxContentLength       int64
@@ -51,9 +50,6 @@ type Config struct {
 	GithubOAuthClientSecret string
 	GithubOAuthRedirectURI  string
 
-	LoginRateLimitMax           int
-	LoginRateLimitWindowMinutes int
-
 	// 公共画布投稿审核限流(审核 LLM 成本防护):窗口内触发审核的提交达到
 	// 上限后 429,直到窗口过期。见 routes/drawing.go 的限流语义注释。
 	DrawingModerationRateLimitMax           int
@@ -80,8 +76,7 @@ func LoadConfig() *Config {
 		SecretKey:    getEnv("SECRET_KEY", "dev-secret-key-change-in-production"),
 		JWTSecretKey: getEnv("JWT_SECRET_KEY", "dev-jwt-secret-change-in-production"),
 
-		AdminUsername: getEnv("ADMIN_USERNAME", "admin"),
-		AdminPassword: getEnv("ADMIN_PASSWORD", "admin123"),
+		AdminGithubEmail: getEnv("ADMIN_GITHUB_EMAIL", ""),
 
 		UploadFolder:           getEnv("UPLOAD_FOLDER", "uploads"),
 		MaxContentLength:       getEnvInt64("MAX_CONTENT_LENGTH", 52428800),
@@ -110,9 +105,6 @@ func LoadConfig() *Config {
 		GithubOAuthClientID:     getEnv("GITHUB_OAUTH_CLIENT_ID", ""),
 		GithubOAuthClientSecret: getEnv("GITHUB_OAUTH_CLIENT_SECRET", ""),
 		GithubOAuthRedirectURI:  getEnv("GITHUB_OAUTH_REDIRECT_URI", ""),
-
-		LoginRateLimitMax:           getEnvInt("LOGIN_RATE_LIMIT_MAX", 5),
-		LoginRateLimitWindowMinutes: getEnvInt("LOGIN_RATE_LIMIT_WINDOW_MINUTES", 15),
 
 		DrawingModerationRateLimitMax:           getEnvInt("DRAWING_MODERATION_RATELIMIT_MAX", 10),
 		DrawingModerationRateLimitWindowMinutes: getEnvInt("DRAWING_MODERATION_RATELIMIT_WINDOW_MINUTES", 60),

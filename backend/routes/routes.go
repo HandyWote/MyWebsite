@@ -25,8 +25,6 @@ func SetupRoutes(r *gin.Engine, cfg *config.Config) error {
 	// Static files
 	r.Static("/uploads", cfg.UploadFolder)
 
-	// Admin login (without JWT middleware)
-	r.POST("/api/admin/login", Login)
 	r.POST("/api/admin/logout", Logout)
 
 	// Public API
@@ -49,7 +47,6 @@ func SetupRoutes(r *gin.Engine, cfg *config.Config) error {
 		api.GET("/avatars/file/*key", GetAvatarFile)
 
 		// Auth
-		api.POST("/auth/login", Login)
 		api.POST("/auth/logout", Logout)
 		api.GET("/auth/me", Me)
 		api.GET("/auth/github/authorize", GithubOAuthAuthorize)
@@ -61,7 +58,7 @@ func SetupRoutes(r *gin.Engine, cfg *config.Config) error {
 		api.POST("/games/drawing/canvas", CreateDrawingCanvas)
 	}
 
-	// Admin API (JWT auth + admin-only: provider 必须为 password，GitHub OAuth 用户一律 403)
+	// Admin API (JWT auth + role 必须为 admin)
 	admin := r.Group("/api/admin")
 	admin.Use(middleware.JWTAuth(cfg.JWTSecretKey), middleware.RequireAdmin())
 	{

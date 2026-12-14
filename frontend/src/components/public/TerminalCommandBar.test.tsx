@@ -1,10 +1,9 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { UserInfo } from "@/api/authApi";
-import { ApiError } from "@/api/response";
 import { TerminalCommandBar } from "./TerminalCommandBar";
 
-const { pushMock, loginMock, sessionMock } = vi.hoisted(() => {
+const { pushMock, sessionMock } = vi.hoisted(() => {
 	const session = {
 		status: "guest",
 		user: null as UserInfo | null,
@@ -14,7 +13,6 @@ const { pushMock, loginMock, sessionMock } = vi.hoisted(() => {
 	};
 	return {
 		pushMock: vi.fn(),
-		loginMock: vi.fn(),
 		sessionMock: session,
 	};
 });
@@ -25,7 +23,6 @@ vi.mock("@/hooks/useSession", () => ({ useSession: () => sessionMock }));
 
 vi.mock("@/api/authApi", () => ({
 	authApi: {
-		login: loginMock,
 		buildGithubAuthorizeUrl: (redirectTo?: string) =>
 			redirectTo
 				? `/api/auth/github/authorize?redirect_to=${encodeURIComponent(redirectTo)}`
@@ -40,7 +37,6 @@ const articles = [
 ];
 
 const input = () => screen.getByLabelText("Terminal command");
-const passwordInput = () => screen.getByLabelText("Password");
 const type = (value: string) =>
 	fireEvent.change(input(), { target: { value } });
 const pressKey = (key: string) => fireEvent.keyDown(input(), { key });
@@ -64,7 +60,6 @@ const renderBar = (
 describe("TerminalCommandBar", () => {
 	beforeEach(() => {
 		pushMock.mockReset();
-		loginMock.mockReset();
 		sessionMock.status = "guest";
 		sessionMock.user = null;
 		sessionMock.login.mockReset();
@@ -307,7 +302,7 @@ describe("TerminalCommandBar", () => {
 
 		it("rejects login when already logged in", () => {
 			sessionMock.status = "authed";
-			sessionMock.user = { username: "handywote", provider: "github" };
+			sessionMock.user = { username: "handywote", provider: "github", role: "member" };
 			renderBar();
 			type("login");
 			pressKey("Enter");
@@ -321,7 +316,7 @@ describe("TerminalCommandBar", () => {
 
 		it("shows the username in the prompt when logged in", () => {
 			sessionMock.status = "authed";
-			sessionMock.user = { username: "handywote", provider: "github" };
+			sessionMock.user = { username: "handywote", provider: "github", role: "member" };
 			renderBar();
 			expect(
 				screen.getByText("handywote@~/app/articles $"),
@@ -333,184 +328,9 @@ describe("TerminalCommandBar", () => {
 			expect(screen.getByText("guest@~/app/articles $")).toBeInTheDocument();
 		});
 
-		it("enters masked password mode with login -u", () => {
-			renderBar();
-			type("login -u admin");
-			pressKey("Enter");
-			expect(screen.getByText("password for admin:")).toBeInTheDocument();
-			fireEvent.change(passwordInput(), { target: { value: "secret" } });
-			expect(screen.getByText("*".repeat(6))).toBeInTheDocument();
-			expect(passwordInput()).toHaveValue("secret");
-		});
-
-		it("cancels password mode with Escape", () => {
-			renderBar();
-			type("login -u admin");
-			pressKey("Enter");
-			fireEvent.change(passwordInput(), { target: { value: "secret" } });
-			fireEvent.keyDown(passwordInput(), { key: "Escape" });
-			expect(screen.queryByText("password for admin:")).not.toBeInTheDocument();
-			expect(input()).toHaveValue("");
-		});
-
-		it("cancels password mode with an empty Enter", () => {
-			renderBar();
-			type("login -u admin");
-			pressKey("Enter");
-			fireEvent.keyDown(passwordInput(), { key: "Enter" });
-			expect(screen.queryByText("password for admin:")).not.toBeInTheDocument();
-			expect(input()).toBeInTheDocument();
-		});
-
-		it("asks for the username instead of submitting an empty one", () => {
-			renderBar();
-			type("login -u");
-			pressKey("Enter");
-
-			expect(screen.getByText("username:")).toBeInTheDocument();
-			expect(screen.queryByText(/^password/)).not.toBeInTheDocument();
-
-			// 空用户名绝不发给后端（旧实现在这里发空串，token 被写成 "undefined"）。
-			type("admin");
-			pressKey("Enter");
-			expect(screen.getByText("password for admin:")).toBeInTheDocument();
-			expect(loginMock).not.toHaveBeenCalled();
-		});
-
-		it("reports invalid credentials and stays in password mode for retry", async () => {
-			loginMock.mockRejectedValue(new ApiError(401, "Invalid username or password"));
-			renderBar();
-			type("login -u admin");
-			pressKey("Enter");
-			fireEvent.change(passwordInput(), { target: { value: "wrong" } });
-			fireEvent.keyDown(passwordInput(), { key: "Enter" });
-			expect(
-				await screen.findByText("invalid credentials"),
-			).toBeInTheDocument();
-			expect(screen.getByText("password for admin:")).toBeInTheDocument();
-			expect(passwordInput()).toHaveValue("");
-			expect(loginMock).toHaveBeenCalledWith({
-				username: "admin",
-				password: "wrong",
-				remember: false,
-			});
-		});
-
-		it("surfaces the rate limit message instead of invalid credentials", async () => {
-			loginMock.mockRejectedValue(new ApiError(429, "too many attempts"));
-			renderBar();
-			type("login -u admin");
-			pressKey("Enter");
-			fireEvent.change(passwordInput(), { target: { value: "pw" } });
-			fireEvent.keyDown(passwordInput(), { key: "Enter" });
-
-			expect(
-				await screen.findByText("too many attempts, try again later"),
-			).toBeInTheDocument();
-			expect(screen.queryByText("invalid credentials")).not.toBeInTheDocument();
-		});
-
-		it("shows a signing-in line and keeps the password focused while submitting", async () => {
-			let resolveLogin: ((value: { token: string }) => void) | undefined;
-			let rejectLogin: ((reason: unknown) => void) | undefined;
-			loginMock.mockReturnValue(
-				new Promise<{ token: string }>((resolve, reject) => {
-					resolveLogin = resolve;
-					rejectLogin = reject;
-				}),
-			);
-			renderBar();
-			type("login -u admin");
-			pressKey("Enter");
-			const password = passwordInput();
-			password.focus();
-			fireEvent.change(password, { target: { value: "pw" } });
-			fireEvent.keyDown(password, { key: "Enter" });
-
-			expect(await screen.findByText("signing in…")).toBeInTheDocument();
-			// 提交期间不能把输入框 disabled（disabled ⇒ 浏览器把焦点扔回 body）。
-			expect(password).not.toBeDisabled();
-			expect(password).toHaveFocus();
-
-			rejectLogin?.(new ApiError(401, "Invalid username or password"));
-			expect(await screen.findByText("invalid credentials")).toBeInTheDocument();
-			expect(passwordInput()).toHaveFocus();
-			resolveLogin?.({ token: "t" });
-		});
-
-		it("stores the token and navigates to /admin on success", async () => {
-			loginMock.mockResolvedValue({ token: "jwt-token" });
-			renderBar();
-			type("login -u admin");
-			pressKey("Enter");
-			fireEvent.change(passwordInput(), { target: { value: "admin-pass" } });
-			fireEvent.keyDown(passwordInput(), { key: "Enter" });
-			await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/admin"));
-			expect(sessionMock.login).toHaveBeenCalledWith("jwt-token", {
-				username: "admin",
-				provider: "password",
-			});
-		});
-
-		it("remembers the username for a bare login -u", async () => {
-			loginMock.mockResolvedValue({ token: "jwt-token" });
-			renderBar();
-			type("login -u admin");
-			pressKey("Enter");
-			fireEvent.keyDown(passwordInput(), { key: "Escape" });
-			type("login -u");
-			pressKey("Enter");
-			expect(screen.getByText("password for admin:")).toBeInTheDocument();
-			fireEvent.change(passwordInput(), { target: { value: "pw" } });
-			fireEvent.keyDown(passwordInput(), { key: "Enter" });
-			await waitFor(() =>
-				expect(loginMock).toHaveBeenCalledWith({
-					username: "admin",
-					password: "pw",
-					remember: false,
-				}),
-			);
-		});
-
-		it("normalizes the username extracted from login -u", async () => {
-			loginMock.mockResolvedValue({ token: "t" });
-			renderBar();
-			type("login -u ADMIN");
-			pressKey("Enter");
-			fireEvent.change(passwordInput(), { target: { value: "pw" } });
-			fireEvent.keyDown(passwordInput(), { key: "Enter" });
-			await waitFor(() =>
-				expect(loginMock).toHaveBeenCalledWith({
-					username: "admin",
-					password: "pw",
-					remember: false,
-				}),
-			);
-		});
-
-		it("ignores repeated Enter presses while submitting", async () => {
-			let resolveLogin: ((value: { token: string }) => void) | undefined;
-			loginMock.mockReturnValue(
-				new Promise<{ token: string }>((resolve) => {
-					resolveLogin = resolve;
-				}),
-			);
-			renderBar();
-			type("login -u admin");
-			pressKey("Enter");
-			const password = passwordInput();
-			fireEvent.change(password, { target: { value: "pw" } });
-			fireEvent.keyDown(password, { key: "Enter" });
-			fireEvent.keyDown(password, { key: "Enter" });
-			fireEvent.keyDown(password, { key: "Enter" });
-			expect(loginMock).toHaveBeenCalledTimes(1);
-			resolveLogin?.({ token: "t" });
-			await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/admin"));
-		});
-
 		it("logs out an authed session", () => {
 			sessionMock.status = "authed";
-			sessionMock.user = { username: "handywote", provider: "github" };
+			sessionMock.user = { username: "handywote", provider: "github", role: "member" };
 			renderBar();
 			type("logout");
 			pressKey("Enter");
@@ -535,20 +355,38 @@ describe("TerminalCommandBar", () => {
 
 		it("shows whoami with the github provider", () => {
 			sessionMock.status = "authed";
-			sessionMock.user = { username: "handywote", provider: "github" };
+			sessionMock.user = { username: "handywote", provider: "github", role: "member" };
 			renderBar();
 			type("whoami");
 			pressKey("Enter");
 			expect(screen.getByText("handywote (github)")).toBeInTheDocument();
 		});
 
-		it("shows whoami as admin for the password provider", () => {
+		it("shows whoami as admin for an admin role", () => {
 			sessionMock.status = "authed";
-			sessionMock.user = { username: "admin", provider: "password" };
+			sessionMock.user = { username: "admin", provider: "github", role: "admin" };
 			renderBar();
 			type("whoami");
 			pressKey("Enter");
 			expect(screen.getByText("admin (admin)")).toBeInTheDocument();
+		});
+
+		it("shows whoami as github for a member role", () => {
+			sessionMock.status = "authed";
+			sessionMock.user = { username: "handywote", provider: "github", role: "member" };
+			renderBar();
+			type("whoami");
+			pressKey("Enter");
+			expect(screen.getByText("handywote (github)")).toBeInTheDocument();
+		});
+
+		it("reports login -u as an unknown command", () => {
+			renderBar();
+			type("login -u");
+			pressKey("Enter");
+			expect(
+				screen.getByText("command not found: login -u"),
+			).toBeInTheDocument();
 		});
 
 		it("lists auth commands in help output", () => {

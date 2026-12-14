@@ -22,10 +22,7 @@ describe("terminal command registry", () => {
 		}
 	});
 
-	it("keeps the password login hidden from help but completes the github alias", () => {
-		const help = authHelpLines().join("\n");
-
-		expect(help).not.toContain("login -u");
+	it("completes the github alias without duplicating the help row", () => {
 		expect(authCompletionCandidates()).toEqual([
 			"login",
 			"login github",

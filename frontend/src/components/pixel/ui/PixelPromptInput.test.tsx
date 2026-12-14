@@ -81,16 +81,6 @@ describe("PixelPromptInput", () => {
 		expect(mirrorOf(container)).toHaveAttribute("aria-hidden", "true");
 	});
 
-	it("masks a secret value in the mirror but keeps the real value in the input", () => {
-		const { container } = renderPrompt(
-			<Controlled prompt="password:" mode="secret" initialValue="hunter2" />,
-		);
-
-		const input = screen.getByLabelText("Password");
-		expect(input).toHaveValue("hunter2");
-		expect(mirrorOf(container).textContent).toBe("*******");
-	});
-
 	it("gives every instance its own stable id", () => {
 		renderPrompt(
 			<>
@@ -177,8 +167,7 @@ describe("PixelPromptInput", () => {
 		expect(screen.getByLabelText("Prompt input")).toBeDisabled();
 		unmount();
 
-		// busy 不能用 disabled：disabled 会让浏览器把焦点扔回 body，正在提交的
-		// 密码框随即失焦（工单 #16「输错一次就得重新点一下」）。readOnly 只挡输入。
+		// busy 不能用 disabled：disabled 会把焦点扔回 body。readOnly 只挡输入。
 		const busyRender = renderPrompt(<Controlled prompt="$" busy />);
 		const busyInput = screen.getByLabelText("Prompt input");
 		expect(busyInput).not.toBeDisabled();
@@ -188,8 +177,6 @@ describe("PixelPromptInput", () => {
 			busyInput.focus();
 		});
 		expect(document.activeElement).toBe(busyInput);
-		// 注：「readOnly 拒绝输入」是浏览器行为，fireEvent 会绕过它，所以不断言；
-		// 这里只钉住「没被 disabled、焦点还在」，这两条才是旧实现丢掉的。
 		busyRender.unmount();
 	});
 

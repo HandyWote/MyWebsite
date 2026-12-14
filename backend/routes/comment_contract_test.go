@@ -79,7 +79,7 @@ func TestCreateCommentGithubIdentityOverride(t *testing.T) {
 	}
 	defer func() { meUserLookup = oldLookup }()
 
-	token, err := middleware.GenerateToken("octocat", "github", "test-jwt-secret", 3600)
+	token, err := middleware.GenerateToken("octocat", middleware.RoleMember, "github", "test-jwt-secret", 3600)
 	require.NoError(t, err)
 
 	ensureCommentTable(t)
@@ -102,7 +102,7 @@ func TestCreateCommentGithubIdentityFallsBackToUsername(t *testing.T) {
 	}
 	defer func() { meUserLookup = oldLookup }()
 
-	token, err := middleware.GenerateToken("octocat", "github", "test-jwt-secret", 3600)
+	token, err := middleware.GenerateToken("octocat", middleware.RoleMember, "github", "test-jwt-secret", 3600)
 	require.NoError(t, err)
 
 	ensureCommentTable(t)
@@ -115,7 +115,6 @@ func TestCreateCommentGithubIdentityFallsBackToUsername(t *testing.T) {
 
 func TestCreateCommentRequiresLogin(t *testing.T) {
 	t.Setenv("JWT_SECRET_KEY", "test-jwt-secret")
-	t.Setenv("ADMIN_USERNAME", "test-admin")
 	t.Setenv("COMMENT_LIMIT_ENABLED", "false")
 	ensureCommentTable(t)
 
@@ -126,15 +125,6 @@ func TestCreateCommentRequiresLogin(t *testing.T) {
 	// 无效 token → 401。
 	w = postComment(t, commentTestRouter(), `{"author":"anon2","content":"hello"}`, "not-a-jwt")
 	require.Equal(t, http.StatusUnauthorized, w.Code)
-
-	// admin token（provider=password）→ 200，author 恒为服务端管理员身份，手填被覆盖。
-	adminToken, err := middleware.GenerateToken("admin", "password", "test-jwt-secret", 3600)
-	require.NoError(t, err)
-	w = postComment(t, commentTestRouter(), `{"author":"anon3","content":"hello"}`, adminToken)
-	require.Equal(t, http.StatusOK, w.Code)
-	data := commentResponseData(t, w)
-	assert.Equal(t, "test-admin", data.Author)
-	assert.Empty(t, data.AvatarURL)
 }
 
 func TestCreateCommentGithubIdentityWithoutUserRow(t *testing.T) {
@@ -148,7 +138,7 @@ func TestCreateCommentGithubIdentityWithoutUserRow(t *testing.T) {
 	}
 	defer func() { meUserLookup = oldLookup }()
 
-	token, err := middleware.GenerateToken("octocat", "github", "test-jwt-secret", 3600)
+	token, err := middleware.GenerateToken("octocat", middleware.RoleMember, "github", "test-jwt-secret", 3600)
 	require.NoError(t, err)
 
 	ensureCommentTable(t)

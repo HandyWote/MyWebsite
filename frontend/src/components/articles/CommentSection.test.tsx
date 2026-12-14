@@ -90,6 +90,7 @@ const typeMessage = (value: string) =>
 const githubUser: UserInfo = {
 	username: "octocat",
 	provider: "github",
+	role: "member",
 	display_name: "Octo Cat",
 	avatar_url: "https://avatars.example.com/octocat.png",
 };
@@ -119,13 +120,12 @@ describe("CommentSection identity rows", () => {
 		expect(screen.getByText("$ name Octo Cat (github)")).toBeInTheDocument();
 	});
 
-	it("shows the admin identity for password-provider users", () => {
+	it("shows the admin identity for role admin users", () => {
 		sessionMock.status = "authed";
-		sessionMock.user = { username: "boss", provider: "password" };
+		sessionMock.user = { username: "boss", provider: "github", role: "admin" };
 		renderSection();
 		expect(screen.queryByLabelText("$ name")).not.toBeInTheDocument();
 		expect(screen.getByText("$ name boss (admin)")).toBeInTheDocument();
-		// 首字母头像（管理员无头像 URL）
 		expect(screen.getByText("b")).toBeInTheDocument();
 	});
 });
@@ -212,23 +212,6 @@ describe("CommentSection submit identity", () => {
 				email: "",
 				avatar_url: "https://avatars.example.com/octocat.png",
 				content: "hello from github",
-			});
-		});
-	});
-
-	it("posts the admin username for password-provider users", async () => {
-		sessionMock.status = "authed";
-		sessionMock.user = { username: "boss", provider: "password" };
-		renderSection();
-		typeMessage("hello from admin");
-		fireEvent.click(screen.getByText("> submit"));
-
-		await waitFor(() => {
-			expect(apiPostMock).toHaveBeenCalledWith("/api/articles/7/comments", {
-				author: "boss",
-				email: "",
-				avatar_url: "",
-				content: "hello from admin",
 			});
 		});
 	});

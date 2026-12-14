@@ -32,12 +32,6 @@ func GetComments(c *gin.Context) {
 	})
 }
 
-// commentSessionUser 解析会话身份（可选 Bearer token）：
-// 无 Authorization 头 / 非 Bearer / token 解析失败 → nil（未登录）；
-// provider=github → 尽力从 users 表补全展示字段（查询失败保守拒绝；
-// 查不到用户时以 claims.Username 兜底，JWT 本身可信，与 Me handler 容错精神一致）；
-// provider=password（含无 provider 的旧 token，与 middleware.JWTAuth 一致）→
-// 管理员身份（cfg.AdminUsername），无头像。
 func commentSessionUser(c *gin.Context) *models.User {
 	authHeader := c.GetHeader("Authorization")
 	tokenString := strings.TrimPrefix(authHeader, "Bearer ")
@@ -54,25 +48,14 @@ func commentSessionUser(c *gin.Context) *models.User {
 		return nil
 	}
 
-	switch claims.Provider {
-	case "github":
-		user, lookupErr := meUserLookup(c.Request.Context(), claims.Provider, claims.Username)
-		if lookupErr != nil {
-			return nil
-		}
-		if user == nil {
-			// users 表查不到：JWT 本身可信，回退 claims.Username 作作者。
-			return &models.User{Provider: "github", Username: claims.Username}
-		}
-		return user
-	default:
-		// 旧 token（无 provider 字段）按 "password" 兼容，与 middleware.JWTAuth 一致。
-		return &models.User{
-			Provider:    "password",
-			Username:    cfg.AdminUsername,
-			DisplayName: cfg.AdminUsername,
-		}
+	user, lookupErr := meUserLookup(c.Request.Context(), "github", claims.Username)
+	if lookupErr != nil {
+		return nil
 	}
+	if user == nil {
+		return &models.User{Provider: "github", Username: claims.Username}
+	}
+	return user
 }
 
 // CreateComment 创建评论（需登录：GitHub 用户或管理员，见 commentSessionUser）

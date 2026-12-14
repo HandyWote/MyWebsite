@@ -41,8 +41,7 @@ docker build -t mywebsite-backend .
 | `DB_SCHEMA` | `public` | PostgreSQL schema/search_path |
 | `SECRET_KEY` | `dev-secret-key-change-in-production` | 应用密钥（⚠️ 生产环境务必修改） |
 | `JWT_SECRET_KEY` | `dev-jwt-secret-change-in-production` | JWT 签名密钥（⚠️ 生产环境务必修改） |
-| `ADMIN_USERNAME` | `admin` | 管理员用户名 |
-| `ADMIN_PASSWORD` | `admin123` | 管理员密码（⚠️ 生产环境务必修改） |
+| `ADMIN_GITHUB_EMAIL` | _(空)_ | 管理员 GitHub 邮箱白名单，匹配则 role=admin，留空则无人可进 admin |
 | `UPLOAD_FOLDER` | `uploads` | 上传文件目录 |
 | `MAX_CONTENT_LENGTH` | `52428800` | 最大上传大小（字节，默认 50MB） |
 | `ALLOWED_IMAGE_EXTENSIONS` | `jpg,jpeg,png,webp` | 允许的图片格式 |

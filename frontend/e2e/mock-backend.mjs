@@ -129,12 +129,12 @@ function rawJson(response, status, body) {
 // --- P1 auth mock 状态 ---
 
 const ADMIN_USERNAME = 'admin';
-const ADMIN_PASSWORD = 'admin-pass';
 const GITHUB_TOKEN = 'mock-github-token';
 const ADMIN_TOKEN = 'mock-admin-token';
 const GITHUB_USER = {
   username: 'e2e-github-user',
   provider: 'github',
+  role: 'member',
   avatar_url: 'https://avatars.example/e2e-github-user.png',
   display_name: 'E2E GitHub User',
 };
@@ -142,6 +142,7 @@ const GITHUB_USER = {
 // 一次性 code → { redirectTo, user }（模拟后端内存单次消费语义）。
 const oneTimeCodes = new Map();
 let githubEnabled = true;
+let githubRole = 'member';
 let codeSequence = 0;
 
 function readBody(request) {
@@ -162,7 +163,7 @@ function bearerToken(request) {
 function userForToken(token) {
   if (token === GITHUB_TOKEN) return GITHUB_USER;
   if (token === ADMIN_TOKEN) {
-    return { username: ADMIN_USERNAME, provider: 'password' };
+    return { username: ADMIN_USERNAME, provider: 'github', role: 'admin' };
   }
   return null;
 }
@@ -178,13 +179,16 @@ function sendJson(response, status, body) {
 const server = http.createServer(async (request, response) => {
   const url = new URL(request.url || '/', `http://127.0.0.1:${port}`);
 
-  // --- P1 auth mock（模拟 GitHub OAuth 与密码登录） ---
+  // --- P1 auth mock（模拟 GitHub OAuth） ---
 
   if (url.pathname === '/api/__mock/config' && request.method === 'POST') {
     // 测试控制端点：切换 GitHub OAuth 可用性（模拟后端未配置降级）。
     const payload = JSON.parse((await readBody(request)) || '{}');
     if (typeof payload.github_enabled === 'boolean') {
       githubEnabled = payload.github_enabled;
+    }
+    if (['admin', 'member'].includes(payload.github_role)) {
+      githubRole = payload.github_role;
     }
     if (
       ['published', 'conflict', 'rejected_graphic', 'rejected_ocr', 'pending', 'ratelimited'].includes(
@@ -193,7 +197,11 @@ const server = http.createServer(async (request, response) => {
     ) {
       drawingSubmitMode = payload.drawing_submit_mode;
     }
-    sendJson(response, 200, { github_enabled: githubEnabled, drawing_submit_mode: drawingSubmitMode });
+    sendJson(response, 200, {
+      github_enabled: githubEnabled,
+      github_role: githubRole,
+      drawing_submit_mode: drawingSubmitMode,
+    });
     return;
   }
 
@@ -231,26 +239,9 @@ const server = http.createServer(async (request, response) => {
     oneTimeCodes.delete(payload.code);
     sendJson(response, 200, {
       token: GITHUB_TOKEN,
-      user: entry.user,
+      user: { ...entry.user, role: githubRole },
       redirect_to: entry.redirectTo,
     });
-    return;
-  }
-
-  if (url.pathname === '/api/admin/login' && request.method === 'POST') {
-    const payload = JSON.parse((await readBody(request)) || '{}');
-    if (payload.username === ADMIN_USERNAME && payload.password === ADMIN_PASSWORD) {
-      sendJson(response, 200, {
-        token: ADMIN_TOKEN,
-        user: { username: ADMIN_USERNAME },
-      });
-    } else {
-      sendJson(
-        response,
-        401,
-        JSON.stringify({ code: 401, error: 'Invalid username or password' }),
-      );
-    }
     return;
   }
 
@@ -260,7 +251,7 @@ const server = http.createServer(async (request, response) => {
       sendJson(response, 401, JSON.stringify({ code: 401, error: 'not authenticated' }));
       return;
     }
-    sendJson(response, 200, user);
+    sendJson(response, 200, { ...user, role: user.username === GITHUB_USER.username ? githubRole : user.role });
     return;
   }
 

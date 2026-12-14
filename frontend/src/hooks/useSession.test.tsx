@@ -1,10 +1,12 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSession } from './useSession';
+import type { UserInfo } from '@/api/authApi';
 
-const USER = {
+const USER: UserInfo = {
   username: 'octocat',
   provider: 'github',
+  role: 'member',
   avatar_url: 'https://avatars.example/octocat.png',
   display_name: 'Octo Cat',
 };

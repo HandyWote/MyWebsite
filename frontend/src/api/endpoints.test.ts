@@ -16,7 +16,6 @@ describe('API_ENDPOINTS', () => {
   });
 
   it('should expose exact admin URLs', () => {
-    expect(API_ENDPOINTS.ADMIN.LOGIN).toBe('/api/admin/login');
     expect(API_ENDPOINTS.ADMIN.LOGOUT).toBe('/api/admin/logout');
     expect(API_ENDPOINTS.ADMIN.SITE_BLOCKS).toBe('/api/admin/site-blocks');
     expect(API_ENDPOINTS.ADMIN.ARTICLE_DETAIL(7)).toBe('/api/admin/articles/7');

@@ -5,6 +5,7 @@ import { ApiError } from './browser';
 const USER = {
   username: 'octocat',
   provider: 'github',
+  role: 'member',
   avatar_url: 'https://avatars.example/octocat.png',
   display_name: 'Octo Cat',
 };
@@ -23,35 +24,6 @@ beforeEach(() => {
 });
 
 describe('authApi', () => {
-  it('logs in through the relative browser API and returns the JWT', async () => {
-    vi.mocked(fetch).mockResolvedValue({ ok: true, status: 200, json: async () => ({ code: 0, data: { token: 'jwt' } }) } as Response);
-    await expect(authApi.login({ username: 'admin', password: 'secret', remember: true })).resolves.toEqual({ token: 'jwt' });
-    expect(fetch).toHaveBeenCalledWith('/api/admin/login', expect.objectContaining({
-      method: 'POST',
-      headers: expect.objectContaining({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ username: 'admin', password: 'secret', remember: true }),
-    }));
-  });
-
-  it('login maps a 401 to a rejected ApiError without clearing the session', async () => {
-    // 凭据错误是业务结果：调用方（终端）决定重试，不应触发 browserRequest 的
-    // clearAuth + 跳首页副作用。
-    vi.mocked(fetch).mockResolvedValue(jsonResponse(401, { code: 401, message: 'Invalid username or password' }));
-    window.localStorage.setItem('token', 'keep-me');
-    await expect(authApi.login({ username: 'admin', password: 'nope', remember: false })).rejects.toMatchObject({ status: 401 });
-    expect(window.localStorage.getItem('token')).toBe('keep-me');
-  });
-
-  it('login rejects a business-code failure delivered with HTTP 200 (#16)', async () => {
-    // `login -u` 空用户名时后端回 HTTP 200 + {code:400}；漏判 code 会把失败当成功。
-    vi.mocked(fetch).mockResolvedValue(jsonResponse(200, { code: 400, message: 'Invalid request body' }));
-
-    await expect(authApi.login({ username: '', password: 'secret', remember: false })).rejects.toMatchObject({
-      status: 200,
-      message: 'Invalid request body',
-    });
-  });
-
   it('verifies the caller-provided localStorage token', async () => {
     vi.mocked(fetch).mockResolvedValue({ ok: true, status: 200, json: async () => ({ code: 0, data: { valid: true } }) } as Response);
     await authApi.verify('jwt');
@@ -77,6 +49,9 @@ describe('authApi', () => {
       user: USER,
       redirect_to: '/admin',
     });
+    await expect(authApi.exchange('one-time-code')).resolves.toMatchObject({
+      user: { role: 'member' },
+    });
     expect(fetch).toHaveBeenCalledWith('/api/auth/exchange', expect.objectContaining({
       method: 'POST',
       body: JSON.stringify({ code: 'one-time-code' }),
@@ -93,6 +68,7 @@ describe('authApi', () => {
     window.localStorage.setItem('token', 'jwt');
 
     await expect(authApi.me()).resolves.toEqual(USER);
+    await expect(authApi.me()).resolves.toMatchObject({ role: 'member' });
     expect(fetch).toHaveBeenCalledWith('/api/auth/me', expect.objectContaining({
       headers: expect.objectContaining({ Authorization: 'Bearer jwt' }),
     }));
