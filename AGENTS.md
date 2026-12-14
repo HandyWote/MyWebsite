@@ -79,7 +79,7 @@ Recent history follows conventional-style messages such as `feat(routes): ...`, 
 
 ## Deploy Chain
 
-tag `v*` 推送(或手动 dispatch)→ GitHub `build.yml`:先过 verify 门禁 → 构建前后端镜像推 gitea registry(`git.unself.cn/handy_wote/mywebsite-*`)→ 生产由 Arcane 平台读 `docker/compose.swarm.yaml` 拉新镜像部署。gitea `deploy.yml`(手动触发)保留作手动兑底:SSH 到部署机 `git reset --hard origin/main` + `docker compose -f docker/compose.swarm.yaml pull` + `docker stack deploy`(stack 名 `mywebsite`,副本 1)。部署机已设 `core.filemode=false`(NAS ACL 会改权限位,mode 差异是噪声不是改动)。
+tag `v*` 推送(或手动 dispatch)→ GitHub `build.yml`:先过 verify 门禁 → 构建前后端镜像推 gitea registry(`git.unself.cn/handy_wote/mywebsite-*`)。镜像落地后由 Arcane 平台拉新镜像重新部署(`latest` 标签更新后需在 Arcane 里 Force update 或等 auto sync 的 Pull Image After Sync)。旧的 gitea `deploy.yml` SSH 部署链已退役删除。部署机已设 `core.filemode=false`(NAS ACL 会改权限位,mode 差异是噪声不是改动)。
 
 ## Security & Configuration Tips
 
