@@ -132,8 +132,8 @@ var githubOAuthCodeStore = newOneTimeCodeStore(githubOAuthCodeTTL, time.Now)
 // githubUserUpserter persists the authenticated GitHub identity. It defaults
 // to the real user repository and is overridden in tests to avoid a DB
 // dependency (see github_oauth_test.go).
-var githubUserUpserter = func(ctx context.Context, providerID, username, displayName, avatarURL, email string) (*models.User, error) {
-	return repositories.NewUserRepository().UpsertGitHubUser(ctx, providerID, username, displayName, avatarURL, email)
+var githubUserUpserter = func(ctx context.Context, providerID, username, displayName, avatarURL, htmlURL, blog, email string) (*models.User, error) {
+	return repositories.NewUserRepository().UpsertGitHubUser(ctx, providerID, username, displayName, avatarURL, htmlURL, blog, email)
 }
 
 // randomHex returns byteLen random bytes hex-encoded.
@@ -294,13 +294,13 @@ func githubRoleForEmail(email, adminEmail string) string {
 	return middleware.RoleMember
 }
 
-// githubUserProfile is the subset of GET https://api.github.com/user that the
-// application persists.
 type githubUserProfile struct {
 	ID        string
 	Login     string
 	Name      string
 	AvatarURL string
+	HTMLURL   string
+	Blog      string
 	Email     string
 }
 
@@ -330,6 +330,8 @@ func githubFetchUser(ctx context.Context, accessToken string) (*githubUserProfil
 		Login     string      `json:"login"`
 		Name      string      `json:"name"`
 		AvatarURL string      `json:"avatar_url"`
+		HTMLURL   string      `json:"html_url"`
+		Blog      string      `json:"blog"`
 		Email     string      `json:"email"`
 	}
 	if err := json.Unmarshal(body, &payload); err != nil {
@@ -343,6 +345,8 @@ func githubFetchUser(ctx context.Context, accessToken string) (*githubUserProfil
 		Login:     payload.Login,
 		Name:      payload.Name,
 		AvatarURL: payload.AvatarURL,
+		HTMLURL:   payload.HTMLURL,
+		Blog:      payload.Blog,
 		Email:     payload.Email,
 	}, nil
 }
@@ -449,7 +453,7 @@ func GithubOAuthCallback(c *gin.Context) {
 	if primaryEmail, emailErr := githubFetchPrimaryEmail(c.Request.Context(), accessToken); emailErr == nil && primaryEmail != "" {
 		email = primaryEmail
 	}
-	user, err := githubUserUpserter(c.Request.Context(), profile.ID, profile.Login, profile.Name, profile.AvatarURL, email)
+	user, err := githubUserUpserter(c.Request.Context(), profile.ID, profile.Login, profile.Name, profile.AvatarURL, profile.HTMLURL, profile.Blog, email)
 	if err != nil {
 		redirectWithError("github_error")
 		return

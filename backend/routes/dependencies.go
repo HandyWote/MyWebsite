@@ -18,6 +18,7 @@ var (
 	aiService           = services.NewAIService(nil, nil, nil)
 	commentService      = services.NewCommentService()
 	siteBlockService    = services.NewSiteBlockService()
+	friendService       = services.NewFriendService()
 	exportImportService = services.NewExportImportService(nil, nil, nil)
 	mediaService        *services.MediaStorageService
 	avatarService       *services.AvatarService

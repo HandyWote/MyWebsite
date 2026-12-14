@@ -268,7 +268,7 @@ func TestGithubOAuthCallbackSuccessAndExchange(t *testing.T) {
 		assert.Equal(t, http.MethodGet, r.Method)
 		assert.Equal(t, "Bearer gho_mock_token", r.Header.Get("Authorization"))
 		w.Header().Set("Content-Type", "application/json")
-		fmt.Fprint(w, `{"id":12345678,"login":"octocat","name":"Octo Cat","avatar_url":"https://avatars.example.com/octocat.png","email":"octo@example.com"}`)
+		fmt.Fprint(w, `{"id":12345678,"login":"octocat","name":"Octo Cat","avatar_url":"https://avatars.example.com/octocat.png","html_url":"https://github.com/octocat","blog":"https://octocat.example.com","email":"octo@example.com"}`)
 	}))
 	defer userServer.Close()
 
@@ -289,14 +289,13 @@ func TestGithubOAuthCallbackSuccessAndExchange(t *testing.T) {
 		githubOAuthTokenEndpoint, githubAPIUserEndpoint, githubAPIEmailsEndpoint = oldTokenURL, oldUserURL, oldEmailsURL
 	}()
 
-	// Replace the repository dependency (no DB in unit tests).
 	var upserted struct {
-		providerID, username, displayName, avatarURL, email string
+		providerID, username, displayName, avatarURL, htmlURL, blog, email string
 	}
 	oldUpserter := githubUserUpserter
-	githubUserUpserter = func(_ context.Context, providerID, username, displayName, avatarURL, email string) (*models.User, error) {
-		upserted.providerID, upserted.username, upserted.displayName, upserted.avatarURL, upserted.email = providerID, username, displayName, avatarURL, email
-		return &models.User{Username: username, DisplayName: displayName, AvatarURL: avatarURL}, nil
+	githubUserUpserter = func(_ context.Context, providerID, username, displayName, avatarURL, htmlURL, blog, email string) (*models.User, error) {
+		upserted.providerID, upserted.username, upserted.displayName, upserted.avatarURL, upserted.htmlURL, upserted.blog, upserted.email = providerID, username, displayName, avatarURL, htmlURL, blog, email
+		return &models.User{Username: username, DisplayName: displayName, AvatarURL: avatarURL, HTMLURL: htmlURL, Blog: blog}, nil
 	}
 	defer func() { githubUserUpserter = oldUpserter }()
 
@@ -328,6 +327,8 @@ func TestGithubOAuthCallbackSuccessAndExchange(t *testing.T) {
 		assert.Equal(t, "octocat", upserted.username)
 		assert.Equal(t, "Octo Cat", upserted.displayName)
 		assert.Equal(t, "https://avatars.example.com/octocat.png", upserted.avatarURL)
+		assert.Equal(t, "https://github.com/octocat", upserted.htmlURL)
+		assert.Equal(t, "https://octocat.example.com", upserted.blog)
 		assert.Equal(t, "primary@example.com", upserted.email)
 		assert.Equal(t, "github-code-123", tokenForm.Get("code"))
 
@@ -414,8 +415,8 @@ func TestGithubOAuthCallbackRoleFromAdminEmail(t *testing.T) {
 			}()
 
 			oldUpserter := githubUserUpserter
-			githubUserUpserter = func(_ context.Context, providerID, username, displayName, avatarURL, email string) (*models.User, error) {
-				return &models.User{Username: username, DisplayName: displayName, AvatarURL: avatarURL}, nil
+			githubUserUpserter = func(_ context.Context, providerID, username, displayName, avatarURL, htmlURL, blog, email string) (*models.User, error) {
+				return &models.User{Username: username, DisplayName: displayName, AvatarURL: avatarURL, HTMLURL: htmlURL, Blog: blog}, nil
 			}
 			defer func() { githubUserUpserter = oldUpserter }()
 
@@ -559,7 +560,7 @@ func TestGithubOAuthCallbackFallsBackToProfileEmail(t *testing.T) {
 
 	var upsertedEmail string
 	oldUpserter := githubUserUpserter
-	githubUserUpserter = func(_ context.Context, providerID, username, displayName, avatarURL, email string) (*models.User, error) {
+	githubUserUpserter = func(_ context.Context, providerID, username, displayName, avatarURL, htmlURL, blog, email string) (*models.User, error) {
 		upsertedEmail = email
 		return &models.User{Username: username, DisplayName: displayName}, nil
 	}
