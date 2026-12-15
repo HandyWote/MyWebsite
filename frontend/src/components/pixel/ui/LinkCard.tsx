@@ -3,7 +3,7 @@ import { Box, Typography } from "@mui/material";
 import type { SxProps, Theme } from "@mui/material/styles";
 import { ExternalLink } from "lucide-react";
 import type { ReactNode } from "react";
-import { cardTitleSx, linkCardSx, metaTextSx } from "@/theme/sx";
+import { cardTitleSx, linkCardCoverSx, linkCardSx, metaTextSx } from "@/theme/sx";
 import { PixelCard } from "./PixelCard";
 
 export type LinkCardProps = {
@@ -14,6 +14,7 @@ export type LinkCardProps = {
 	footer?: ReactNode;
 	cover?: string;
 	coverAlt?: string;
+	className?: string;
 	external?: boolean;
 	children?: ReactNode;
 };
@@ -24,6 +25,9 @@ export function LinkCard({
 	subtitle,
 	leading,
 	footer,
+	cover,
+	coverAlt,
+	className,
 	external = false,
 	children,
 }: LinkCardProps) {
@@ -37,6 +41,15 @@ export function LinkCard({
 					minWidth: 0,
 				}}
 			>
+				{cover && (
+					<Box
+						component="img"
+						src={cover}
+						alt={coverAlt ?? title}
+						loading="lazy"
+						sx={linkCardCoverSx}
+					/>
+				)}
 				{leading}
 				<Typography component="h2" sx={cardTitleSx}>
 					{title}
@@ -58,6 +71,7 @@ export function LinkCard({
 				href={href}
 				target="_blank"
 				rel="noreferrer"
+				className={className}
 				sx={sx}
 			>
 				{content}
@@ -65,7 +79,7 @@ export function LinkCard({
 		);
 	}
 	return (
-		<PixelCard component={Link} href={href} sx={sx}>
+		<PixelCard component={Link} href={href} className={className} sx={sx}>
 			{content}
 		</PixelCard>
 	);

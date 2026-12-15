@@ -1,23 +1,15 @@
 "use client";
 
-import Link from "next/link";
-import { Box, Typography } from "@mui/material";
+import { Typography } from "@mui/material";
 import type { ArticleSummary } from "@/api/types";
-import { PixelCard } from "@/components/pixel";
+import { LinkCard } from "@/components/pixel";
+import {
+	articleCardCoverMetaSx,
+	articleCardDateSx,
+	articleCardMetaSx,
+} from "@/theme/sx";
 import { RevealList } from "./RevealList";
-import { monoFont } from "@/theme/sx";
 
-const CARD_HOVER_SX = {
-	cursor: "pointer",
-	transition: "all 0.15s ease",
-	"&:hover": {
-		borderColor: "primary.main",
-		transform: "translateX(4px)",
-	},
-} as const;
-
-// 与服务端 @/api/publicApi.server 的 formatListDate 输出一致。
-// 该模块带 server-only 标记，不能在 client 组件中导入。
 function formatListDate(value?: string): string {
 	if (!value) return "";
 	const parsed = new Date(value);
@@ -40,56 +32,43 @@ export function ArticleCards({ articles }: { articles: ArticleSummary[] }) {
 						: article.tags?.[0]) ||
 					"";
 				const readTime = article.read_time || "5 min read";
+				const date = formatListDate(article.created_at);
+				const meta = `${category}${readTime ? ` · ${readTime}` : ""}`;
+				const cover = article.cover_url;
 				return (
-					<Link
+					<LinkCard
 						key={article.id}
 						href={`/articles/${article.id}`}
 						className="article-card-link"
-					>
-						<PixelCard sx={CARD_HOVER_SX}>
-							<Box sx={{ display: "flex", alignItems: "flex-start", gap: 2 }}>
+						title={`▸ ${article.title}`}
+						cover={cover}
+						coverAlt={article.title}
+						leading={
+							cover ? undefined : (
 								<Typography
 									component="time"
 									dateTime={article.created_at}
-									sx={{
-										color: "text.disabled",
-										fontFamily: monoFont,
-										fontSize: "0.875rem",
-										minWidth: 60,
-									}}
+									sx={articleCardDateSx}
 								>
-									{formatListDate(article.created_at)}
+									{date}
 								</Typography>
-								<Box sx={{ minWidth: 0, flex: 1 }}>
-									<Typography
-										component="h2"
-										sx={{
-											color: "text.primary",
-											fontFamily: monoFont,
-											fontSize: "1rem",
-											fontWeight: 500,
-											overflowWrap: "anywhere",
-										}}
-									>
-										▸ {article.title}
-									</Typography>
-									<Typography
-										component="div"
-										sx={{
-											mt: 0.5,
-											pl: 3,
-											color: "text.disabled",
-											fontFamily: monoFont,
-											fontSize: "0.75rem",
-										}}
-									>
-										{category}
-										{readTime ? ` · ${readTime}` : ""}
-									</Typography>
-								</Box>
-							</Box>
-						</PixelCard>
-					</Link>
+							)
+						}
+					>
+						{cover ? (
+							<Typography
+								component="time"
+								dateTime={article.created_at}
+								sx={articleCardCoverMetaSx}
+							>
+								{[date, category, readTime].filter(Boolean).join(" · ")}
+							</Typography>
+						) : (
+							<Typography component="div" sx={articleCardMetaSx}>
+								{meta}
+							</Typography>
+						)}
+					</LinkCard>
 				);
 			})}
 		</RevealList>

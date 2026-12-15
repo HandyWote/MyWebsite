@@ -64,6 +64,7 @@ const articles = [
     created_at: '2026-08-04T00:00:00Z',
     updated_at: '2026-08-04T00:00:00Z',
     content_type: 'markdown',
+    cover_url: 'https://s3.unself.cn/web/articles/3d-dom-fusion-notes.webp',
   },
   {
     id: 102,
