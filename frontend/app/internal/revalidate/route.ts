@@ -6,7 +6,7 @@ import { articleCacheTag, CACHE_TAGS } from "@/api/cache";
 export const runtime = "nodejs";
 
 type RevalidationEvent = {
-	entity: "article" | "site-block" | "avatar";
+	entity: "article" | "site-block" | "avatar" | "friend";
 	action: "create" | "update" | "delete" | "batch" | "import";
 	ids: number[];
 };
@@ -24,6 +24,7 @@ const ALLOWED_ACTIONS: Record<
 	article: new Set(["create", "update", "delete", "batch", "import"]),
 	"site-block": new Set(["update", "delete"]),
 	avatar: new Set(["update", "delete"]),
+	friend: new Set(["update"]),
 };
 const EVENT_KEYS = new Set(["entity", "action", "ids"]);
 
@@ -70,6 +71,13 @@ export function planRevalidation(event: RevalidationEvent): RevalidationPlan {
 		return {
 			tags: [CACHE_TAGS.profile],
 			paths: ["/"],
+			prewarmPaths: [],
+		};
+	}
+	if (event.entity === "friend") {
+		return {
+			tags: [CACHE_TAGS.friends],
+			paths: ["/friends"],
 			prewarmPaths: [],
 		};
 	}

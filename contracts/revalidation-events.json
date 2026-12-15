@@ -52,5 +52,11 @@
     "tags": ["profile"],
     "paths": ["/"],
     "prewarmPaths": []
+  },
+  {
+    "event": { "entity": "friend", "action": "update", "ids": [7] },
+    "tags": ["friends"],
+    "paths": ["/friends"],
+    "prewarmPaths": []
   }
 ]

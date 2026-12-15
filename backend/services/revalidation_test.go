@@ -169,3 +169,11 @@ func TestEnqueueOutboxWrapsInvalidEventWithoutLosingCause(t *testing.T) {
 	assert.True(t, errors.Is(err, ErrInvalidRevalidationEvent))
 	assert.Contains(t, err.Error(), "build revalidation outbox record")
 }
+
+func TestNewOutboxRecordAcceptsFriendUpdate(t *testing.T) {
+	record, err := NewOutboxRecord(RevalidationEvent{Entity: "friend", Action: "update", IDs: []uint{7}}, time.Now())
+	require.NoError(t, err)
+	assert.Equal(t, "friend", record.Entity)
+	assert.Equal(t, "update", record.Action)
+	assert.Equal(t, "[7]", record.IDsJSON)
+}

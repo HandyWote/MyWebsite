@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"net/url"
 	"strings"
@@ -19,6 +20,7 @@ import (
 	"github.com/handywote/website/middleware"
 	"github.com/handywote/website/models"
 	"github.com/handywote/website/repositories"
+	"github.com/handywote/website/services"
 	"github.com/handywote/website/utils"
 )
 
@@ -457,6 +459,12 @@ func GithubOAuthCallback(c *gin.Context) {
 	if err != nil {
 		redirectWithError("github_error")
 		return
+	}
+	record, err := services.NewOutboxRecord(services.RevalidationEvent{Entity: "friend", Action: "update", IDs: []uint{user.ID}}, time.Now())
+	if err != nil {
+		log.Printf("Failed to build friend revalidation outbox record: %v", err)
+	} else if err := repositories.NewRevalidationOutboxRepository().Create(c.Request.Context(), &record); err != nil {
+		log.Printf("Failed to create friend revalidation outbox record: %v", err)
 	}
 	code, err := githubOAuthCodeStore.issue(oauthExchangePayload{
 		Username:    user.Username,
