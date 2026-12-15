@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Box, Typography } from "@mui/material";
 import { navButtonSx, type ShellArticle } from "./shellUtils";
+import { monoFont } from "@/theme/sx";
 
 export function ArticleDetailNav({
 	articles = [],
@@ -22,7 +23,7 @@ export function ArticleDetailNav({
 				<Typography
 					component="div"
 					sx={{
-						fontFamily: "JetBrains Mono, monospace",
+						fontFamily: monoFont,
 						color: "text.disabled",
 						fontSize: "0.75rem",
 						mb: 1.25,
@@ -35,7 +36,7 @@ export function ArticleDetailNav({
 			{loading ? (
 				<Typography
 					sx={{
-						fontFamily: "JetBrains Mono, monospace",
+						fontFamily: monoFont,
 						color: "text.disabled",
 						fontSize: "0.75rem",
 					}}

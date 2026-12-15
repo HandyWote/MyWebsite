@@ -17,6 +17,8 @@ export type {
 } from "./ui/PixelButton";
 export { PixelCard } from "./ui/PixelCard";
 export type { PixelCardProps } from "./ui/PixelCard";
+export { LinkCard } from "./ui/LinkCard";
+export type { LinkCardProps } from "./ui/LinkCard";
 export { PixelChip } from "./ui/PixelChip";
 export type { PixelChipProps, PixelChipVariant } from "./ui/PixelChip";
 export { PixelAvatar } from "./ui/PixelAvatar";

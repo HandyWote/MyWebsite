@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Alert, Box, Button, CircularProgress, Typography } from '@mui/material';
 import { authApi } from '@/api/authApi';
 import { useSession } from '@/hooks/useSession';
+import { monoFont } from "@/theme/sx";
 
 /**
  * redirect_to 站内路径校验：以 '/' 开头且不以 '//' 开头。
@@ -64,7 +65,7 @@ function CallbackLoading() {
       <CircularProgress size={40} />
       <Typography
         sx={{
-          fontFamily: 'JetBrains Mono, monospace',
+          fontFamily: monoFont,
           fontSize: '0.875rem',
           color: 'text.muted',
         }}
@@ -146,7 +147,7 @@ function CallbackHandler() {
         <Alert
           severity={errorFromParams ? 'warning' : 'error'}
           sx={{
-            fontFamily: 'JetBrains Mono, monospace',
+            fontFamily: monoFont,
             fontSize: '0.875rem',
             bgcolor: 'transparent',
           }}
@@ -156,7 +157,7 @@ function CallbackHandler() {
         <Button
           type="button"
           variant="outlined"
-          sx={{ fontFamily: 'JetBrains Mono, monospace' }}
+          sx={{ fontFamily: monoFont }}
           onClick={() => router.replace(errorFromParams ? target : '/')}
         >
           back to home

@@ -2,6 +2,7 @@ import { Box, Typography } from '@mui/material';
 import type { BoxProps } from '@mui/material/Box';
 import type { ReactNode } from 'react';
 import { PixelCard, PixelAvatar, PixelTypography, TerminalLine } from '../index';
+import { monoFont } from "@/theme/sx";
 
 /**
  * PixelSidebar - 终端风格侧边栏组件
@@ -56,7 +57,7 @@ export function PixelSidebar({
               variant="body2"
               sx={{
                 color: 'var(--text-secondary)',
-                fontFamily: "'JetBrains Mono', monospace",
+                fontFamily: monoFont,
                 fontSize: '0.85rem',
               }}
             >

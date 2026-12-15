@@ -1,7 +1,6 @@
 import { Fragment } from "react";
 import { Box } from "@mui/material";
-
-const MONO = "JetBrains Mono, monospace";
+import { monoFont } from "@/theme/sx";
 
 /**
  * 列表翻页导航：人眼不可见，爬虫与无障碍树可见。
@@ -67,7 +66,7 @@ const srNavSx = {
 	overflow: "hidden",
 	clipPath: "inset(50%)",
 	whiteSpace: "nowrap",
-	fontFamily: MONO,
+	fontFamily: monoFont,
 	fontSize: "0.75rem",
 	color: "text.secondary",
 	bgcolor: "background.default",

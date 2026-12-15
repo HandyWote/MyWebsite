@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Box } from '@mui/material';
 import type { TechStackItem } from '@/api/types';
 import PixelChip from '../pixel/ui/PixelChip';
+import { monoFont } from "@/theme/sx";
 
 /** 技术栈条目：历史配置可能是纯字符串，也可能是 `{ name }` 对象。 */
 export type TechStackEntry = TechStackItem | string;
@@ -21,7 +22,7 @@ function TechStack({ items = [] }: TechStackProps) {
         {techStackList.length === 0 && (
           <Box
             component="div"
-            sx={{ color: 'text.muted', fontFamily: 'JetBrains Mono, monospace', fontSize: '0.75rem' }}
+            sx={{ color: 'text.muted', fontFamily: monoFont, fontSize: '0.75rem' }}
           >
             (未配置)
           </Box>
@@ -46,7 +47,7 @@ function SectionTitle({ children }: { children: ReactNode }) {
         display: 'flex',
         alignItems: 'center',
         gap: 1,
-        fontFamily: 'JetBrains Mono, monospace',
+        fontFamily: monoFont,
         color: 'text.muted',
         fontSize: '0.75rem',
         mb: 1.5,

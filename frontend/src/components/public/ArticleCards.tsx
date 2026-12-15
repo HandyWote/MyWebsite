@@ -5,6 +5,7 @@ import { Box, Typography } from "@mui/material";
 import type { ArticleSummary } from "@/api/types";
 import { PixelCard } from "@/components/pixel";
 import { RevealList } from "./RevealList";
+import { monoFont } from "@/theme/sx";
 
 const CARD_HOVER_SX = {
 	cursor: "pointer",
@@ -52,7 +53,7 @@ export function ArticleCards({ articles }: { articles: ArticleSummary[] }) {
 									dateTime={article.created_at}
 									sx={{
 										color: "text.disabled",
-										fontFamily: "JetBrains Mono, monospace",
+										fontFamily: monoFont,
 										fontSize: "0.875rem",
 										minWidth: 60,
 									}}
@@ -64,7 +65,7 @@ export function ArticleCards({ articles }: { articles: ArticleSummary[] }) {
 										component="h2"
 										sx={{
 											color: "text.primary",
-											fontFamily: "JetBrains Mono, monospace",
+											fontFamily: monoFont,
 											fontSize: "1rem",
 											fontWeight: 500,
 											overflowWrap: "anywhere",
@@ -78,7 +79,7 @@ export function ArticleCards({ articles }: { articles: ArticleSummary[] }) {
 											mt: 0.5,
 											pl: 3,
 											color: "text.disabled",
-											fontFamily: "JetBrains Mono, monospace",
+											fontFamily: monoFont,
 											fontSize: "0.75rem",
 										}}
 									>

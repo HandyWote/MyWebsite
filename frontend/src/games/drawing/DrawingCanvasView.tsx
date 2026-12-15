@@ -5,6 +5,7 @@ import type { CSSProperties } from "react";
 import { drawingApi, type CanvasState } from "@/api/drawingApi";
 import type { GameViewProps } from "../types";
 import { renderDrawing } from "./drawingCanvas";
+import { monoFont } from "@/theme/sx";
 
 /**
  * 画板查看模式（P1 F2，工单 #9 T8）：DetailWindow——非桌面 /games/drawing
@@ -41,7 +42,7 @@ const overlayStyle: CSSProperties = {
 	justifyContent: "center",
 	padding: 16,
 	textAlign: "center",
-	fontFamily: "JetBrains Mono, monospace",
+	fontFamily: monoFont,
 	fontSize: 13,
 	fontWeight: 600,
 	color: "#264653",

@@ -1,4 +1,7 @@
 import type { SxProps, Theme } from "@mui/material";
+import { monoFont } from "@/theme/sx";
+import { alpha } from "@mui/material/styles";
+import { colors } from "@/theme/tokens";
 
 export type ShellArticle = { id: number; title: string };
 
@@ -22,16 +25,16 @@ export const navButtonSx = (
 	gap: 0.5,
 	width: "100%",
 	border: 0,
-	bgcolor: active ? "rgba(88, 166, 255, 0.14)" : "transparent",
+	bgcolor: active ? alpha(colors.accent.blue, 0.14) : "transparent",
 	color: active ? "text.primary" : "text.secondary",
 	cursor: "pointer",
-	fontFamily: "JetBrains Mono, monospace",
+	fontFamily: monoFont,
 	fontSize,
 	textAlign: "left",
 	px: 0.5,
 	py: 0.4,
 	"&:hover": {
-		bgcolor: "rgba(88, 166, 255, 0.08)",
+		bgcolor: alpha(colors.accent.blue, 0.08),
 		color: "primary.main",
 	},
 });

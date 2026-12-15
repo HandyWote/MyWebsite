@@ -23,6 +23,9 @@ import {
 	type TerminalOutputLine,
 	type TerminalTone,
 } from "./terminal/TerminalOutput";
+import { monoFont } from "@/theme/sx";
+import { alpha } from "@mui/material/styles";
+import { colors } from "@/theme/tokens";
 
 const stripTrailingSlash = (value: string) =>
 	value.length > 1 && value.endsWith("/") ? value.slice(0, -1) : value;
@@ -292,7 +295,7 @@ export function TerminalCommandBar({
 						mb: 0.75,
 						maxHeight: { xs: "28dvh", sm: "36vh" },
 						overflow: "auto",
-						fontFamily: "JetBrains Mono, monospace",
+						fontFamily: monoFont,
 						fontSize: "0.75rem",
 						lineHeight: 1.45,
 						color: "text.secondary",
@@ -316,7 +319,7 @@ export function TerminalCommandBar({
 									index === activeIndex ? "text.primary" : "text.secondary",
 								bgcolor:
 									index === activeIndex
-										? "rgba(88, 166, 255, 0.12)"
+										? alpha(colors.accent.blue, 0.12)
 										: "transparent",
 								px: 0.25,
 							}}

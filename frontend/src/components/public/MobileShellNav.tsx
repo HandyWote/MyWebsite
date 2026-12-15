@@ -6,6 +6,7 @@ import { Menu, X } from "lucide-react";
 import { ArticleDetailNav } from "./ArticleDetailNav";
 import { ShellExplorerNav } from "./ShellExplorerNav";
 import type { ShellArticle } from "./shellUtils";
+import { monoFont } from "@/theme/sx";
 
 /**
  * 窄屏导航：默认折叠在左侧抽屉里，桌面（md+）不渲染入口。
@@ -73,7 +74,7 @@ export function MobileShellNav({
 					<Typography
 						component="div"
 						sx={{
-							fontFamily: "JetBrains Mono, monospace",
+							fontFamily: monoFont,
 							fontSize: "0.75rem",
 							color: "text.disabled",
 						}}
