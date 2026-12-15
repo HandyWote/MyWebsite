@@ -248,7 +248,6 @@ export type GlobalUiContent = Record<string, unknown>;
 export type SiteBlockForm = {
   home: HomeContent;
   sidebar: SidebarContent;
-  projects_page: ProjectsPageContent;
 };
 
 /**

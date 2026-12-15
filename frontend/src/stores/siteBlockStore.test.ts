@@ -1,9 +1,7 @@
-// frontend/src/stores/siteBlockStore.test.ts
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act } from '@testing-library/react';
 import useSiteBlockStore from './siteBlockStore';
 
-/** 传输层 mock：站点内容域 API 只依赖 browserApi，所有断言都从这组 vi.fn() 读取。 */
 const apiMock = vi.hoisted(() => ({
   get: vi.fn(),
   post: vi.fn(),
@@ -61,7 +59,6 @@ vi.mock('@/config/siteBlocks', () => ({
   },
 }));
 
-/** 与线上模块同名，断言读起来与实现一致。 */
 const api = apiMock;
 
 describe('siteBlockStore', () => {
@@ -71,14 +68,6 @@ describe('siteBlockStore', () => {
       form: {
         home: { title: 'Default', subtitle: 'Default subtitle', github_calendar_url: '' },
         sidebar: { social_links: [], education: [], tech_stack: [] },
-        projects_page: {
-          github_username: '',
-          github_sources: [],
-          per_page: 100,
-          sort: 'updated',
-          empty_text: '',
-          error_text: '',
-        },
       },
       loading: false,
       saving: false,
@@ -132,7 +121,6 @@ describe('siteBlockStore', () => {
     it('应该处理获取失败', async () => {
       api.get.mockRejectedValueOnce(new Error('Fetch failed'));
 
-      // zustand store 断言不需要 React act，避免 React 19 act 的微任务时序陷阱
       await expect(
         useSiteBlockStore.getState().fetchBlocks()
       ).rejects.toThrow('Fetch failed');
@@ -155,14 +143,6 @@ describe('siteBlockStore', () => {
       const newForm = {
         home: { title: 'New', subtitle: 'Sub', github_calendar_url: '' },
         sidebar: { social_links: [] },
-        projects_page: {
-          github_username: '',
-          github_sources: [],
-          per_page: 100,
-          sort: 'updated',
-          empty_text: '',
-          error_text: '',
-        },
       };
       useSiteBlockStore.getState().updateForm(newForm);
 
@@ -179,14 +159,6 @@ describe('siteBlockStore', () => {
         form: {
           home: { title: 'My Title', subtitle: 'Sub', github_calendar_url: 'https://...' },
           sidebar: { social_links: [] },
-          projects_page: {
-            github_username: '',
-            github_sources: ['HandyWote'],
-            per_page: 100,
-            sort: 'updated',
-            empty_text: '',
-            error_text: '',
-          },
         },
       });
 
@@ -195,10 +167,10 @@ describe('siteBlockStore', () => {
       });
 
       expect(api.put).toHaveBeenCalledWith('/api/admin/site-blocks', expect.objectContaining({
-        blocks: expect.arrayContaining([
+        blocks: [
           expect.objectContaining({ name: 'home' }),
           expect.objectContaining({ name: 'sidebar' }),
-        ]),
+        ],
       }));
       expect(useSiteBlockStore.getState().saving).toBe(false);
     });
