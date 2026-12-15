@@ -167,9 +167,10 @@ export function PixelCard<C extends ElementType = 'div'>({
       {children && (
         <CardContent
           sx={{
-            pt: accentLine ? 0 : spacing.sm,
+            pt: spacing.sm,
             pl: accentLine ? `${spacing.lg} !important` : spacing.md,
-            '&:last-child': { pb: spacing.md },
+            pr: spacing.md,
+            '&:last-child': { pb: spacing.sm },
           }}
         >
           {children}
