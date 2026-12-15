@@ -21,6 +21,9 @@ vi.mock("@/components/public/RevealList", () => ({
 		<div data-testid="reveal-list">{children}</div>
 	),
 }));
+vi.mock("@/components/public/FriendsFooter", () => ({
+	FriendsFooter: () => <footer data-testid="friends-footer" />,
+}));
 
 const friends = [
 	{
@@ -65,6 +68,7 @@ describe("FriendsPage", () => {
 		expect(
 			screen.queryByText("no friends yet. login to join the list."),
 		).not.toBeInTheDocument();
+		expect(screen.getByTestId("friends-footer")).toBeInTheDocument();
 	});
 
 	it("shows the ascii empty state when nobody is listed", async () => {

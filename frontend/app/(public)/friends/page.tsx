@@ -6,6 +6,7 @@ import { getFriends } from "@/api/publicApi.server";
 import { pageMetadata } from "@/seo/site";
 import { PublicShell } from "@/components/public/PublicShell";
 import { RevealList } from "@/components/public/RevealList";
+import { FriendsFooter } from "@/components/public/FriendsFooter";
 import { PixelAvatar, PixelCard } from "@/components/pixel";
 
 export const metadata: Metadata = pageMetadata({
@@ -20,13 +21,6 @@ const FRIENDS_ASCII = [
 	"| |_| '__| |/ _ \\ '_ \\ / _` / __|",
 	"|  _| |  | |  __/ | | | (_| \\__ \\",
 	"|_| |_|  |_|\\___|_| |_|\\__,_|___/",
-].join("\n");
-
-const FRIENDS_FOOTER_ASCII = [
-	"             _        __   _ _    _",
-	" ___ _ _  __| |  ___ / _| | (_)__| |_",
-	"/ -_) ' \\/ _` | / _ \\  _| | | (_-<  _|",
-	"\\___|_||_\\__,_| \\___/_|   |_|_/__/\\__|",
 ].join("\n");
 
 const asciiSx = {
@@ -107,7 +101,7 @@ export default async function FriendsPage() {
 								minWidth: 0,
 							}}
 						>
-							<PixelAvatar src={friend.avatar_url} alt="" />
+							<PixelAvatar src={friend.avatar_url} alt="" size="small" />
 							<Typography
 								component="h2"
 								sx={{
@@ -139,21 +133,7 @@ export default async function FriendsPage() {
 					</PixelCard>
 				))}
 			</RevealList>
-			<Box sx={{ mt: 2 }}>
-				<Box component="pre" sx={asciiSx}>
-					{FRIENDS_FOOTER_ASCII}
-				</Box>
-				<Typography
-					sx={{
-						mt: 0.5,
-						color: "text.disabled",
-						fontFamily: "JetBrains Mono, monospace",
-						fontSize: "0.75rem",
-					}}
-				>
-					login with github to get listed.
-				</Typography>
-			</Box>
+			<FriendsFooter />
 		</PublicShell>
 	);
 }
