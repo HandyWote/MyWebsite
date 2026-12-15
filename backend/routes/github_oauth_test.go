@@ -12,11 +12,15 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/glebarez/sqlite"
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/handywote/website/database"
 	"github.com/handywote/website/middleware"
 	"github.com/handywote/website/models"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
 )
 
 // githubOAuthTestConfig sets a fully configured GitHub OAuth environment.
@@ -295,7 +299,7 @@ func TestGithubOAuthCallbackSuccessAndExchange(t *testing.T) {
 	oldUpserter := githubUserUpserter
 	githubUserUpserter = func(_ context.Context, providerID, username, displayName, avatarURL, htmlURL, blog, email string) (*models.User, error) {
 		upserted.providerID, upserted.username, upserted.displayName, upserted.avatarURL, upserted.htmlURL, upserted.blog, upserted.email = providerID, username, displayName, avatarURL, htmlURL, blog, email
-		return &models.User{Username: username, DisplayName: displayName, AvatarURL: avatarURL, HTMLURL: htmlURL, Blog: blog}, nil
+		return &models.User{ID: 1, Username: username, DisplayName: displayName, AvatarURL: avatarURL, HTMLURL: htmlURL, Blog: blog}, nil
 	}
 	defer func() { githubUserUpserter = oldUpserter }()
 
@@ -416,7 +420,7 @@ func TestGithubOAuthCallbackRoleFromAdminEmail(t *testing.T) {
 
 			oldUpserter := githubUserUpserter
 			githubUserUpserter = func(_ context.Context, providerID, username, displayName, avatarURL, htmlURL, blog, email string) (*models.User, error) {
-				return &models.User{Username: username, DisplayName: displayName, AvatarURL: avatarURL, HTMLURL: htmlURL, Blog: blog}, nil
+				return &models.User{ID: 1, Username: username, DisplayName: displayName, AvatarURL: avatarURL, HTMLURL: htmlURL, Blog: blog}, nil
 			}
 			defer func() { githubUserUpserter = oldUpserter }()
 
@@ -562,7 +566,7 @@ func TestGithubOAuthCallbackFallsBackToProfileEmail(t *testing.T) {
 	oldUpserter := githubUserUpserter
 	githubUserUpserter = func(_ context.Context, providerID, username, displayName, avatarURL, htmlURL, blog, email string) (*models.User, error) {
 		upsertedEmail = email
-		return &models.User{Username: username, DisplayName: displayName}, nil
+		return &models.User{ID: 1, Username: username, DisplayName: displayName}, nil
 	}
 	defer func() { githubUserUpserter = oldUpserter }()
 
@@ -574,4 +578,120 @@ func TestGithubOAuthCallbackFallsBackToProfileEmail(t *testing.T) {
 	require.NoError(t, err)
 	require.NotEmpty(t, loc.Query().Get("code"))
 	assert.Equal(t, "profile@example.com", upsertedEmail)
+}
+
+func TestGithubOAuthCallbackEnqueuesFriendRevalidation(t *testing.T) {
+	githubOAuthTestConfig(t)
+	router := githubOAuthTestRouter()
+
+	tokenServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, `{"access_token":"gho_mock_token"}`)
+	}))
+	defer tokenServer.Close()
+	userServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, `{"id":12345678,"login":"octocat","name":"Octo Cat"}`)
+	}))
+	defer userServer.Close()
+	emailsServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, `[]`)
+	}))
+	defer emailsServer.Close()
+
+	oldTokenURL, oldUserURL, oldEmailsURL := githubOAuthTokenEndpoint, githubAPIUserEndpoint, githubAPIEmailsEndpoint
+	githubOAuthTokenEndpoint, githubAPIUserEndpoint, githubAPIEmailsEndpoint = tokenServer.URL, userServer.URL, emailsServer.URL
+	defer func() {
+		githubOAuthTokenEndpoint, githubAPIUserEndpoint, githubAPIEmailsEndpoint = oldTokenURL, oldUserURL, oldEmailsURL
+	}()
+
+	oldUpserter := githubUserUpserter
+	githubUserUpserter = func(_ context.Context, providerID, username, displayName, avatarURL, htmlURL, blog, email string) (*models.User, error) {
+		return &models.User{ID: 777, Username: username, DisplayName: displayName}, nil
+	}
+	defer func() { githubUserUpserter = oldUpserter }()
+
+	state, cookies := githubOAuthStateFromAuthorize(t, router, "")
+	w := githubOAuthGet(t, router, "/api/auth/github/callback?code=github-code&state="+state, cookies...)
+	require.Equal(t, http.StatusFound, w.Code)
+
+	loc, err := url.Parse(w.Header().Get("Location"))
+	require.NoError(t, err)
+	require.NotEmpty(t, loc.Query().Get("code"))
+
+	var event models.RevalidationOutbox
+	err = database.DB.Where("entity = ? AND action = ? AND ids_json = ?", "friend", "update", "[777]").First(&event).Error
+	require.NoError(t, err)
+	assert.Nil(t, event.ProcessedAt)
+}
+
+func TestGithubOAuthCallbackSucceedsWhenFriendRevalidationEnqueueFails(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		userID      uint
+		breakOutbox bool
+	}{
+		{name: "invalid outbox record", userID: 0},
+		{name: "outbox create failure", userID: 778, breakOutbox: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			githubOAuthTestConfig(t)
+			router := githubOAuthTestRouter()
+
+			tokenServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				fmt.Fprint(w, `{"access_token":"gho_mock_token"}`)
+			}))
+			defer tokenServer.Close()
+			userServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				fmt.Fprint(w, `{"id":12345678,"login":"octocat","name":"Octo Cat"}`)
+			}))
+			defer userServer.Close()
+			emailsServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				fmt.Fprint(w, `[]`)
+			}))
+			defer emailsServer.Close()
+
+			oldTokenURL, oldUserURL, oldEmailsURL := githubOAuthTokenEndpoint, githubAPIUserEndpoint, githubAPIEmailsEndpoint
+			githubOAuthTokenEndpoint, githubAPIUserEndpoint, githubAPIEmailsEndpoint = tokenServer.URL, userServer.URL, emailsServer.URL
+			defer func() {
+				githubOAuthTokenEndpoint, githubAPIUserEndpoint, githubAPIEmailsEndpoint = oldTokenURL, oldUserURL, oldEmailsURL
+			}()
+
+			if tc.breakOutbox {
+				oldDB := database.DB
+				broken, err := gorm.Open(sqlite.Open("file:"+strings.ReplaceAll(t.Name(), "/", "_")+"?mode=memory&cache=shared"), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
+				require.NoError(t, err)
+				database.DB = broken
+				t.Cleanup(func() { database.DB = oldDB })
+			}
+
+			oldUpserter := githubUserUpserter
+			githubUserUpserter = func(_ context.Context, providerID, username, displayName, avatarURL, htmlURL, blog, email string) (*models.User, error) {
+				return &models.User{ID: tc.userID, Username: username, DisplayName: displayName}, nil
+			}
+			defer func() { githubUserUpserter = oldUpserter }()
+
+			state, cookies := githubOAuthStateFromAuthorize(t, router, "")
+			w := githubOAuthGet(t, router, "/api/auth/github/callback?code=github-code&state="+state, cookies...)
+			require.Equal(t, http.StatusFound, w.Code)
+
+			loc, err := url.Parse(w.Header().Get("Location"))
+			require.NoError(t, err)
+			assert.Empty(t, loc.Query().Get("error"))
+			oneTimeCode := loc.Query().Get("code")
+			require.NotEmpty(t, oneTimeCode)
+
+			ex := githubOAuthPost(t, router, fmt.Sprintf(`{"code":%q}`, oneTimeCode))
+			require.Equal(t, http.StatusOK, ex.Code)
+			var resp struct {
+				Token string `json:"token"`
+			}
+			require.NoError(t, json.Unmarshal(ex.Body.Bytes(), &resp))
+			assert.NotEmpty(t, resp.Token)
+		})
+	}
 }

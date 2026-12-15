@@ -70,6 +70,17 @@ describe("POST /internal/revalidate", () => {
 		},
 	);
 
+
+	it("revalidates the friends cache on a friend update", async () => {
+		const response = await POST(
+			request({ entity: "friend", action: "update", ids: [7] }),
+		);
+
+		expect(response.status).toBe(200);
+		expect(cacheMocks.revalidateTag.mock.calls).toEqual([["friends", "max"]]);
+		expect(cacheMocks.revalidatePath.mock.calls).toEqual([["/friends"]]);
+	});
+
 	it("waits for a successful prewarm response body", async () => {
 		const body = vi.fn().mockResolvedValue("<html>article</html>");
 		vi.stubGlobal(

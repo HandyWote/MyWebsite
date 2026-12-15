@@ -36,6 +36,7 @@ var allowedRevalidationActions = map[string]map[string]bool{
 	"article":    {"create": true, "update": true, "delete": true, "batch": true, "import": true},
 	"site-block": {"update": true, "delete": true},
 	"avatar":     {"update": true, "delete": true},
+	"friend":     {"update": true},
 }
 
 func NewOutboxRecord(event RevalidationEvent, now time.Time) (models.RevalidationOutbox, error) {

@@ -1,7 +1,7 @@
 export const CACHE_TTL = {
   publicData: 24 * 60 * 60,
   projects: 3 * 60 * 60,
-  friends: 60 * 60,
+  friends: 24 * 60 * 60,
 } as const;
 
 export const CACHE_TAGS = {
