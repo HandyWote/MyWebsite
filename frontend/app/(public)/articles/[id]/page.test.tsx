@@ -156,6 +156,29 @@ describe("article page SEO rendering", () => {
 		});
 	});
 
+	it("renders the article cover image above the title when cover_url is present", async () => {
+		getArticleForPageMock.mockResolvedValue(markdownArticle);
+
+		const html = renderToStaticMarkup(
+			await ArticlePage({ params: Promise.resolve({ id: "7" }) }),
+		);
+		expect(html).toContain('src="/uploads/cover.webp"');
+		expect(html).toContain('alt="SSR article"');
+		expect(html).toContain('loading="lazy"');
+	});
+
+	it("renders no cover image when cover_url is absent", async () => {
+		getArticleForPageMock.mockResolvedValue({
+			...markdownArticle,
+			cover_url: undefined,
+		});
+
+		const html = renderToStaticMarkup(
+			await ArticlePage({ params: Promise.resolve({ id: "7" }) }),
+		);
+		expect(html).not.toContain("<img");
+	});
+
 	it("turns a missing backend article into the Next not-found response", async () => {
 		getArticleForPageMock.mockRejectedValue(new ServerApiError(404, "missing"));
 		notFoundMock.mockImplementation(() => {

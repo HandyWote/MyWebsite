@@ -21,7 +21,7 @@ import {
 	serializeJsonLd,
 } from "@/seo/site";
 import { renderBreadcrumbJsonLd } from "@/seo/jsonld";
-import { monoFont } from "@/theme/sx";
+import { articleCoverSx, monoFont } from "@/theme/sx";
 
 export const dynamicParams = true;
 export const revalidate = 86_400;
@@ -86,6 +86,15 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
 				>
 					<ArticleExitButton />
 					<PixelCard component="article" accentLine sx={{ mt: 2 }}>
+						{article.cover_url && (
+							<Box
+								component="img"
+								src={article.cover_url}
+								alt={article.title}
+								loading="lazy"
+								sx={articleCoverSx}
+							/>
+						)}
 						<Typography
 							component="h1"
 							variant="h2"
