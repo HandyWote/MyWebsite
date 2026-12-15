@@ -47,6 +47,12 @@ func FriendPayloadFromUser(user models.User) FriendPayload {
 	if link == "" {
 		link = strings.TrimSpace(user.HTMLURL)
 	}
+	if link != "" {
+		lower := strings.ToLower(link)
+		if !strings.HasPrefix(lower, "http://") && !strings.HasPrefix(lower, "https://") {
+			link = "https://" + link
+		}
+	}
 	return FriendPayload{
 		DisplayName: name,
 		AvatarURL:   strings.TrimSpace(user.AvatarURL),
