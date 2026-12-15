@@ -20,12 +20,13 @@ vi.mock('@mui/material', async () => {
 });
 
 vi.mock('lucide-react', () => ({
-  Database: () => <span>Database</span>,
-  FileText: () => <span>FileText</span>,
-  MessageSquare: () => <span>MessageSquare</span>,
-  PenTool: () => <span>PenTool</span>,
-  Settings: () => <span>Settings</span>,
-  LogOut: () => <span>LogOut</span>,
+  Database: () => null,
+  FileText: () => null,
+  Github: () => null,
+  MessageSquare: () => null,
+  PenTool: () => null,
+  Settings: () => null,
+  LogOut: () => null,
 }));
 
 vi.mock('../utils/auth', () => ({
@@ -59,6 +60,14 @@ describe('AdminLayout', () => {
     expect(screen.getByText('Articles')).toBeInTheDocument();
     expect(screen.getByText('Comments')).toBeInTheDocument();
     expect(screen.getByText('Data')).toBeInTheDocument();
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Sidebar',
+      'Articles',
+      'Comments',
+      'Project',
+      'Drawing',
+      'Data',
+    ]);
     expect(screen.getByText('左侧内容栏管理页')).toBeInTheDocument();
     expect(screen.queryByText('Avatars')).not.toBeInTheDocument();
   });

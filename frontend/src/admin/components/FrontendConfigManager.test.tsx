@@ -26,7 +26,6 @@ vi.mock('../../api/browser', () => ({
     }
   },
 }));
-// Mock useNotification hook (Zustand-backed，扁平 API: notify.success/error)
 vi.mock('../../hooks/useNotification', () => ({
   default: () => ({
     open: false,
@@ -41,7 +40,6 @@ vi.mock('../../hooks/useNotification', () => ({
   }),
 }));
 
-// Mock AvatarsManager（内部自己走 avatarApi，这里只隔离渲染）
 vi.mock('./AvatarsManager', () => ({
   default: () => <div data-testid="avatars-manager">AvatarsManagerMock</div>,
 }));
@@ -51,10 +49,6 @@ import type { SiteBlockPayload } from '@/api/types';
 
 const api = vi.mocked(browserApi);
 
-/**
- * PUT 载荷：browserApi 的 data 参数是 unknown，这里按真实契约（api/types.ts）
- * 只做一次窄化，断言才能读 blocks/content 形状。
- */
 const submittedPayload = (): SiteBlockPayload => {
   const payload = api.put.mock.calls[0][1];
   if (!payload) throw new Error('no site-block payload was submitted');
@@ -68,19 +62,10 @@ const EMPTY_FORM = {
     github_calendar_url: 'https://ghchart.rshah.org/HandyWote',
   },
   sidebar: { social_links: [], education: [], tech_stack: [] },
-  projects_page: {
-    github_username: 'HandyWote',
-    github_sources: ['HandyWote'],
-    per_page: 100,
-    sort: 'updated',
-    empty_text: 'No projects found.',
-    error_text: 'Failed to fetch projects.',
-  },
 };
 
 const getSaveButton = () => screen.getByRole('button', { name: '保存配置' });
 
-/** PixelInput(select) 的 combobox 是 testid 容器内的 role=combobox 元素，MUI 用 mousedown 打开菜单。 */
 const comboboxOf = (testId: string): Element => {
   const combobox = screen.getByTestId(testId).querySelector('[role="combobox"]');
   if (!combobox) throw new Error(`no combobox inside ${testId}`);
@@ -97,7 +82,6 @@ describe('FrontendConfigManager', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     vi.mocked(window.localStorage.getItem).mockImplementation((key) => (key === 'token' ? 'test-token' : null));
-    // 组件测试共用真实 store，逐例回到未加载的初始状态
     useSiteBlockStore.setState({
       blocks: [],
       form: EMPTY_FORM,
@@ -106,14 +90,12 @@ describe('FrontendConfigManager', () => {
       error: null,
       loaded: false,
     });
-    // vitest 的 restoreAllMocks 不清空 vi.fn 的调用记录，逐例显式清理
     api.get.mockClear();
     api.put.mockClear();
     api.put.mockResolvedValue(null);
   });
 
   it('只保留左侧内容栏相关配置字段与头像管理区块', async () => {
-    // api.get returns auto-unwrapped data
     api.get.mockResolvedValue([]);
 
     render(<FrontendConfigManager />);
@@ -165,7 +147,7 @@ describe('FrontendConfigManager', () => {
     const homeBlock = savedPayload.blocks.find((item) => item.name === 'home');
     if (!homeBlock) throw new Error('home block was not submitted');
 
-    expect(savedPayload.blocks.map((item) => item.name)).toEqual(['home', 'sidebar', 'projects_page']);
+    expect(savedPayload.blocks.map((item) => item.name)).toEqual(['home', 'sidebar']);
     expect(homeBlock.content).toEqual({
       title: expect.any(String),
       subtitle: expect.any(String),
@@ -307,7 +289,6 @@ describe('FrontendConfigManager', () => {
     const sidebarContent = savedSidebarBlock().content;
     expect(sidebarContent.education).toEqual([{ school: '汕大', period: '' }]);
     expect(sidebarContent.tech_stack).toEqual([{ name: 'Go' }]);
-    // content 是开放记录（Record<string, unknown>），取首项断言字段集合
     expect((sidebarContent.education as unknown[])[0]).not.toHaveProperty('desc');
     expect((sidebarContent.tech_stack as unknown[])[0]).not.toHaveProperty('level');
   });
@@ -349,7 +330,6 @@ describe('FrontendConfigManager', () => {
     expect(screen.getByTestId('site-blocks-load-error')).toHaveTextContent('network down');
     expect(getSaveButton()).toBeDisabled();
 
-    // 禁用按钮用 fireEvent 强点，确认即使触发也拿不到保存路径
     fireEvent.click(getSaveButton());
     await waitFor(() => {
       expect(api.put).not.toHaveBeenCalled();
