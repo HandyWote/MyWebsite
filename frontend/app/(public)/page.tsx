@@ -10,6 +10,7 @@ import GitHubActivity from "@/components/sidebar/GitHubActivity";
 import SocialLinks from "@/components/sidebar/SocialLinks";
 import TechStack from "@/components/sidebar/TechStack";
 import { normalizeGitHubUsername } from "@/utils/github";
+import { monoFont } from "@/theme/sx";
 
 export async function generateMetadata(): Promise<Metadata> {
 	const { home, avatarUrl } = await getProfileForPage();
@@ -39,7 +40,7 @@ export default async function HomePage() {
 					<Typography
 						sx={{
 							color: "text.secondary",
-							fontFamily: "JetBrains Mono, monospace",
+							fontFamily: monoFont,
 							fontSize: "0.875rem",
 							mb: 2.5,
 						}}
@@ -76,7 +77,7 @@ export default async function HomePage() {
 								component="h1"
 								sx={{
 									color: "text.primary",
-									fontFamily: "JetBrains Mono, monospace",
+									fontFamily: monoFont,
 									fontWeight: 700,
 									fontSize: { xs: "1.625rem", sm: "2.125rem" },
 									lineHeight: 1.1,
@@ -90,7 +91,7 @@ export default async function HomePage() {
 								sx={{
 									mt: 1,
 									color: "text.secondary",
-									fontFamily: "JetBrains Mono, monospace",
+									fontFamily: monoFont,
 									fontSize: "0.9375rem",
 								}}
 							>

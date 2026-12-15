@@ -8,6 +8,7 @@ import { ShellExplorerNav } from "./ShellExplorerNav";
 import { ShellFlipProvider } from "./ShellFlipProvider";
 import { TerminalCommandBar } from "./TerminalCommandBar";
 import { SHELL_NAV_ITEMS, type ShellArticle } from "./shellUtils";
+import { monoFont } from "@/theme/sx";
 
 const buildSuggestions = (
 	exclude: readonly string[],
@@ -121,7 +122,7 @@ export async function PublicShell({
 								sx={{
 									display: { xs: "none", md: "block" },
 									color: "text.disabled",
-									fontFamily: "JetBrains Mono, monospace",
+									fontFamily: monoFont,
 									fontSize: "0.75rem",
 									mb: { xs: 0, md: 1.25 },
 								}}
@@ -149,7 +150,7 @@ export async function PublicShell({
 							borderColor: "divider",
 							bgcolor: "background.paper",
 							color: "text.disabled",
-							fontFamily: "JetBrains Mono, monospace",
+							fontFamily: monoFont,
 							fontSize: "0.75rem",
 						}}
 					>

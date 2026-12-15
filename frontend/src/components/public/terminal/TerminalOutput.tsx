@@ -1,6 +1,7 @@
 "use client";
 
 import { Box } from "@mui/material";
+import { monoFont } from "@/theme/sx";
 
 /** 输出行语气：`error` 用于失败/拒绝，其余按次要文本渲染。 */
 export type TerminalTone = "info" | "error";
@@ -29,7 +30,7 @@ export function TerminalOutput({
 				mb: 0.75,
 				maxHeight: { xs: "24dvh", sm: "32vh" },
 				overflow: "auto",
-				fontFamily: "JetBrains Mono, monospace",
+				fontFamily: monoFont,
 				fontSize: "0.75rem",
 				lineHeight: 1.45,
 				whiteSpace: "pre-wrap",

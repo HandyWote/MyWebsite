@@ -21,6 +21,7 @@ import {
 	serializeJsonLd,
 } from "@/seo/site";
 import { renderBreadcrumbJsonLd } from "@/seo/jsonld";
+import { monoFont } from "@/theme/sx";
 
 export const dynamicParams = true;
 export const revalidate = 86_400;
@@ -69,7 +70,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
 				<Typography
 					sx={{
 						color: "text.secondary",
-						fontFamily: "JetBrains Mono, monospace",
+						fontFamily: monoFont,
 						mb: 1.5,
 					}}
 				>

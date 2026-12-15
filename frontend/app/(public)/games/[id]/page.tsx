@@ -6,6 +6,7 @@ import { GameDetailView } from "@/games/GameDetailView";
 import { DESKTOP_3D_MEDIA } from "@/games/media";
 import { pageMetadata } from "@/seo/site";
 import { PublicShell } from "@/components/public/PublicShell";
+import { monoFont, terminalLineSx } from "@/theme/sx";
 
 type GamePageProps = { params: Promise<{ id: string }> };
 
@@ -36,10 +37,8 @@ export default async function GamePage({ params }: GamePageProps) {
 				<Box component="section" data-game-description>
 					<Typography
 						sx={{
+							...terminalLineSx,
 							color: "text.secondary",
-							fontFamily: "JetBrains Mono, monospace",
-							fontSize: "0.8125rem",
-							lineHeight: 1.5,
 							mb: 1.5,
 						}}
 					>
@@ -48,7 +47,7 @@ export default async function GamePage({ params }: GamePageProps) {
 					<Typography
 						component="h1"
 						sx={{
-							fontFamily: "JetBrains Mono, monospace",
+							fontFamily: monoFont,
 							fontWeight: 600,
 							fontSize: { xs: "1.25rem", sm: "1.5rem" },
 							mb: 1.5,

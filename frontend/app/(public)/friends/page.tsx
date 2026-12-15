@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { ExternalLink } from "lucide-react";
 import { Box, Typography } from "@mui/material";
 import { getFriends } from "@/api/publicApi.server";
 import { pageMetadata } from "@/seo/site";
 import { PublicShell } from "@/components/public/PublicShell";
 import { RevealList } from "@/components/public/RevealList";
 import { FriendsFooter } from "@/components/public/FriendsFooter";
-import { PixelAvatar, PixelCard } from "@/components/pixel";
+import { LinkCard, PixelAvatar } from "@/components/pixel";
+import { monoFont, terminalLineSx } from "@/theme/sx";
 
 export const metadata: Metadata = pageMetadata({
 	title: "Friends",
@@ -26,7 +26,7 @@ const FRIENDS_ASCII = [
 const asciiSx = {
 	m: 0,
 	color: "text.disabled",
-	fontFamily: "JetBrains Mono, monospace",
+	fontFamily: monoFont,
 	fontSize: { xs: "0.5rem", sm: "0.75rem" },
 	lineHeight: 1.15,
 	whiteSpace: "pre",
@@ -38,28 +38,19 @@ export default async function FriendsPage() {
 	const { friends, error } = await getFriends();
 	return (
 		<PublicShell activePath="/friends">
-			<Typography
-				sx={{
-					color: "text.secondary",
-					fontFamily: "JetBrains Mono, monospace",
-					fontSize: "0.8125rem",
-					lineHeight: 1.5,
-				}}
-			>
+			<Typography sx={{ ...terminalLineSx, color: "text.secondary" }}>
 				$ ls -la ./friends/
 			</Typography>
 			<Typography
 				sx={{
+					...terminalLineSx,
 					color: error ? "error.main" : "success.main",
-					fontFamily: "JetBrains Mono, monospace",
-					fontSize: "0.8125rem",
-					lineHeight: 1.5,
 					mb: 1.5,
 				}}
 			>
 				{error ? `error: ${error}` : `found ${friends.length} friends`}
 			</Typography>
-			<Box sx={{ borderBottom: 1, borderColor: "#21262d", mb: 1.5 }} />
+			<Box sx={{ borderBottom: 1, borderColor: "divider", mb: 1.5 }} />
 			{!error && friends.length === 0 && (
 				<Box sx={{ mb: 2 }}>
 					<Box component="pre" sx={asciiSx}>
@@ -69,7 +60,7 @@ export default async function FriendsPage() {
 						sx={{
 							mt: 1,
 							color: "text.secondary",
-							fontFamily: "JetBrains Mono, monospace",
+							fontFamily: monoFont,
 							fontSize: "0.8125rem",
 						}}
 					>
@@ -79,58 +70,16 @@ export default async function FriendsPage() {
 			)}
 			<RevealList gap={0.75} direction="up" stagger={0.025} maxDelay={0.35}>
 				{friends.map((friend) => (
-					<PixelCard
+					<LinkCard
 						key={friend.link}
-						component="a"
 						href={friend.link}
-						target="_blank"
-						rel="noreferrer"
-						sx={{
-							display: "block",
-							color: "inherit",
-							textDecoration: "none",
-							transition: "all 0.15s ease",
-							"&:hover": { borderColor: "primary.main" },
-						}}
-					>
-						<Box
-							sx={{
-								display: "flex",
-								gap: 1,
-								alignItems: "center",
-								minWidth: 0,
-							}}
-						>
+						title={friend.display_name}
+						subtitle={friend.link}
+						leading={
 							<PixelAvatar src={friend.avatar_url} alt="" size="small" />
-							<Typography
-								component="h2"
-								sx={{
-									fontFamily: "JetBrains Mono, monospace",
-									fontWeight: 600,
-									fontSize: { xs: "1rem", sm: "1.125rem" },
-									overflow: "hidden",
-									textOverflow: "ellipsis",
-									whiteSpace: "nowrap",
-								}}
-							>
-								{friend.display_name}
-							</Typography>
-							<ExternalLink size={14} />
-						</Box>
-						<Typography
-							sx={{
-								mt: 0.75,
-								color: "text.secondary",
-								fontFamily: "JetBrains Mono, monospace",
-								fontSize: "0.75rem",
-								overflow: "hidden",
-								textOverflow: "ellipsis",
-								whiteSpace: "nowrap",
-							}}
-						>
-							{friend.link}
-						</Typography>
-					</PixelCard>
+						}
+						external
+					/>
 				))}
 			</RevealList>
 			<FriendsFooter />

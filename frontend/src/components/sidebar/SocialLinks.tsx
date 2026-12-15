@@ -9,6 +9,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { SocialLink, SocialLinkType } from '@/api/types';
+import { monoFont } from "@/theme/sx";
 
 /**
  * 后台配置里可能残留的历史字段：早期表单用的是 `value` 而不是 `href`，
@@ -70,7 +71,7 @@ function SocialLinks({ links = [] }: SocialLinksProps) {
         {list.length === 0 && (
           <Typography
             component="div"
-            sx={{ color: 'text.muted', fontFamily: 'JetBrains Mono, monospace', fontSize: '0.75rem' }}
+            sx={{ color: 'text.muted', fontFamily: monoFont, fontSize: '0.75rem' }}
           >
             (未配置)
           </Typography>
@@ -92,7 +93,7 @@ function SocialLinks({ links = [] }: SocialLinksProps) {
               gap: 1,
               color: 'text.secondary',
               textDecoration: 'none',
-              fontFamily: 'JetBrains Mono, monospace',
+              fontFamily: monoFont,
               fontSize: '0.875rem',
               transition: 'color 0.15s ease',
               '&:hover': {
@@ -122,7 +123,7 @@ function SectionTitle({ children }: { children: ReactNode }) {
         display: 'flex',
         alignItems: 'center',
         gap: 1,
-        fontFamily: 'JetBrains Mono, monospace',
+        fontFamily: monoFont,
         color: 'text.muted',
         fontSize: '0.75rem',
         mb: 1.5,

@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { ExternalLink } from "lucide-react";
 import { Box, Typography } from "@mui/material";
 import { getProjects } from "@/api/publicApi.server";
 import { pageMetadata } from "@/seo/site";
 import { PublicShell } from "@/components/public/PublicShell";
 import { RevealList } from "@/components/public/RevealList";
-import { PixelCard } from "@/components/pixel";
+import { LinkCard } from "@/components/pixel";
 import { PixelChip } from "@/components/pixel";
+import { monoFont, terminalLineSx } from "@/theme/sx";
 
 export const metadata: Metadata = pageMetadata({
 	title: "Projects",
@@ -20,28 +20,19 @@ export default async function ProjectsPage() {
 	const { config, projects, error } = await getProjects();
 	return (
 		<PublicShell activePath="/projects">
-			<Typography
-				sx={{
-					color: "text.secondary",
-					fontFamily: "JetBrains Mono, monospace",
-					fontSize: "0.8125rem",
-					lineHeight: 1.5,
-				}}
-			>
+			<Typography sx={{ ...terminalLineSx, color: "text.secondary" }}>
 				$ ls -la ./projects/
 			</Typography>
 			<Typography
 				sx={{
+					...terminalLineSx,
 					color: error ? "error.main" : "success.main",
-					fontFamily: "JetBrains Mono, monospace",
-					fontSize: "0.8125rem",
-					lineHeight: 1.5,
 					mb: 1.5,
 				}}
 			>
 				{error ? `error: ${error}` : `found ${projects.length} repositories`}
 			</Typography>
-			<Box sx={{ borderBottom: 1, borderColor: "#21262d", mb: 1.5 }} />
+			<Box sx={{ borderBottom: 1, borderColor: "divider", mb: 1.5 }} />
 			{!error && projects.length === 0 && (
 				<Typography color="text.secondary">
 					{String(config.empty_text)}
@@ -49,43 +40,12 @@ export default async function ProjectsPage() {
 			)}
 			<RevealList gap={0.75} direction="up" stagger={0.025} maxDelay={0.35}>
 				{projects.map((project) => (
-					<PixelCard
+					<LinkCard
 						key={project.id}
-						component="a"
 						href={project.url}
-						target="_blank"
-						rel="noreferrer"
-						sx={{
-							display: "block",
-							color: "inherit",
-							textDecoration: "none",
-							transition: "all 0.15s ease",
-							"&:hover": { borderColor: "primary.main" },
-						}}
+						title={project.name}
+						external
 					>
-						<Box
-							sx={{
-								display: "flex",
-								gap: 1,
-								alignItems: "center",
-								minWidth: 0,
-							}}
-						>
-							<Typography
-								component="h2"
-								sx={{
-									fontFamily: "JetBrains Mono, monospace",
-									fontWeight: 600,
-									fontSize: { xs: "1rem", sm: "1.125rem" },
-									overflow: "hidden",
-									textOverflow: "ellipsis",
-									whiteSpace: "nowrap",
-								}}
-							>
-								{project.name}
-							</Typography>
-							<ExternalLink size={14} />
-						</Box>
 						<Typography
 							color="text.secondary"
 							sx={{
@@ -118,7 +78,7 @@ export default async function ProjectsPage() {
 									width: { xs: "100%", sm: "auto" },
 									whiteSpace: { xs: "normal", sm: "nowrap" },
 									color: "text.secondary",
-									fontFamily: "JetBrains Mono, monospace",
+									fontFamily: monoFont,
 									fontSize: "0.75rem",
 								}}
 							>
@@ -126,7 +86,7 @@ export default async function ProjectsPage() {
 								{project.updatedAt}
 							</Typography>
 						</Box>
-					</PixelCard>
+					</LinkCard>
 				))}
 			</RevealList>
 		</PublicShell>

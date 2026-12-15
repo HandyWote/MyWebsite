@@ -6,6 +6,7 @@ import { pageMetadata } from "@/seo/site";
 import { ArticleListMore } from "@/components/public/ArticleListMore";
 import { ArticlePagerSr } from "@/components/public/ArticlePagerSr";
 import { PublicShell } from "@/components/public/PublicShell";
+import { monoFont } from "@/theme/sx";
 
 const PAGE_SIZE = 10;
 const PAGE_DESCRIPTION = "HandyWote 的文章与技术分享。";
@@ -77,7 +78,7 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
 						component="h1"
 						sx={{
 							color: "text.primary",
-							fontFamily: "JetBrains Mono, monospace",
+							fontFamily: monoFont,
 							fontSize: "1rem",
 							mb: 1,
 						}}
@@ -89,7 +90,7 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
 					<Typography
 						sx={{
 							color: "text.secondary",
-							fontFamily: "JetBrains Mono, monospace",
+							fontFamily: monoFont,
 							mb: 1,
 						}}
 					>
@@ -99,7 +100,7 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
 				<Typography
 					sx={{
 						color: "text.secondary",
-						fontFamily: "JetBrains Mono, monospace",
+						fontFamily: monoFont,
 					}}
 				>
 					$ ls -la ./articles/
@@ -107,7 +108,7 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
 				<Typography
 					sx={{
 						color: result.error ? "error.main" : "success.main",
-						fontFamily: "JetBrains Mono, monospace",
+						fontFamily: monoFont,
 						mb: 2,
 					}}
 				>
@@ -130,7 +131,7 @@ export default async function ArticlesPage({ searchParams }: ArticlesPageProps) 
 					<Typography
 						sx={{
 							color: "text.secondary",
-							fontFamily: "JetBrains Mono, monospace",
+							fontFamily: monoFont,
 						}}
 					>
 						{String(config.empty_text)}

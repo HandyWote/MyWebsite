@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { Box, Typography, type SxProps, type Theme } from "@mui/material";
+import { Box, Typography } from "@mui/material";
 import { GAME_REGISTRY } from "@/games/registry";
 import { pageMetadata } from "@/seo/site";
 import { PublicShell } from "@/components/public/PublicShell";
 import { RevealList } from "@/components/public/RevealList";
-import { PixelCard } from "@/components/pixel";
+import { LinkCard } from "@/components/pixel";
+import { terminalLineSx } from "@/theme/sx";
 
 export const metadata: Metadata = pageMetadata({
 	title: "Games",
@@ -18,28 +19,19 @@ export default async function GamesPage() {
 	const games = GAME_REGISTRY;
 	return (
 		<PublicShell activePath="/games">
-			<Typography
-				sx={{
-					color: "text.secondary",
-					fontFamily: "JetBrains Mono, monospace",
-					fontSize: "0.8125rem",
-					lineHeight: 1.5,
-				}}
-			>
+			<Typography sx={{ ...terminalLineSx, color: "text.secondary" }}>
 				$ ls ./games/
 			</Typography>
 			<Typography
 				sx={{
+					...terminalLineSx,
 					color: games.length > 0 ? "success.main" : "warning.main",
-					fontFamily: "JetBrains Mono, monospace",
-					fontSize: "0.8125rem",
-					lineHeight: 1.5,
 					mb: 1.5,
 				}}
 			>
 				found {games.length} game{games.length === 1 ? "" : "s"}
 			</Typography>
-			<Box sx={{ borderBottom: 1, borderColor: "#21262d", mb: 1.5 }} />
+			<Box sx={{ borderBottom: 1, borderColor: "divider", mb: 1.5 }} />
 			{games.length === 0 ? (
 				<Box data-games-empty>
 					<Typography color="text.secondary">
@@ -49,69 +41,43 @@ export default async function GamesPage() {
 			) : (
 				<RevealList gap={0.75} direction="up" stagger={0.025} maxDelay={0.35}>
 					{games.map((game) => (
-						<PixelCard
-							key={game.id}
-							component="a"
-							href={`/games/${game.id}`}
-							data-game-card={game.id}
-							sx={{
-								display: "block",
-								color: "inherit",
-								textDecoration: "none",
-								transition: "all 0.15s ease",
-								"&:hover": { borderColor: "primary.main" },
-							}}
-						>
-							<Box
-								sx={{
-									display: "flex",
-									gap: 1.5,
-									alignItems: "flex-start",
-									minWidth: 0,
-								}}
+						<Box key={game.id} data-game-card={game.id}>
+							<LinkCard
+								href={`/games/${game.id}`}
+								title={game.name}
+								leading={
+									<Box
+										component="img"
+										src={game.preview}
+										alt={`${game.name} preview`}
+										sx={{
+											width: { xs: 96, sm: 128 },
+											aspectRatio: "16 / 10",
+											objectFit: "cover",
+											flexShrink: 0,
+											border: 1,
+											borderColor: "divider",
+											bgcolor: "background.default",
+										}}
+									/>
+								}
 							>
-								<Box
-									component="img"
-									src={game.preview}
-									alt={`${game.name} preview`}
+								<Typography
+									color="text.secondary"
 									sx={{
-										width: { xs: 96, sm: 128 },
-										aspectRatio: "16 / 10",
-										objectFit: "cover",
-										flexShrink: 0,
-										border: 1,
-										borderColor: "divider",
-										bgcolor: "background.default",
+										mt: 0.75,
+										fontSize: "0.875rem",
+										lineHeight: 1.6,
+										display: "-webkit-box",
+										WebkitLineClamp: 2,
+										WebkitBoxOrient: "vertical",
+										overflow: "hidden",
 									}}
-								/>
-								<Box sx={{ minWidth: 0 }}>
-									<Typography
-										component="h2"
-										sx={{
-											fontFamily: "JetBrains Mono, monospace",
-											fontWeight: 600,
-											fontSize: { xs: "1rem", sm: "1.125rem" },
-										}}
-									>
-										{game.name}
-									</Typography>
-									<Typography
-										color="text.secondary"
-										sx={{
-											mt: 0.75,
-											fontSize: "0.875rem",
-											lineHeight: 1.6,
-											display: "-webkit-box",
-											WebkitLineClamp: 2,
-											WebkitBoxOrient: "vertical",
-											overflow: "hidden",
-										}}
-									>
-										{game.description}
-									</Typography>
-								</Box>
-							</Box>
-						</PixelCard>
+								>
+									{game.description}
+								</Typography>
+							</LinkCard>
+						</Box>
 					))}
 				</RevealList>
 			)}

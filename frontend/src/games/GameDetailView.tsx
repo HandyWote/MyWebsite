@@ -3,6 +3,7 @@
 import { Box, Typography } from "@mui/material";
 import { getGame } from "@/games/registry";
 import type { PaperGameHost } from "@/games/host";
+import { monoFont } from "@/theme/sx";
 
 /**
  * 游戏查看模式客户端分派（工单 #9 T10a）。
@@ -31,7 +32,7 @@ export function GameDetailView({ gameId }: { gameId: string }) {
 			<Typography
 				color="text.secondary"
 				sx={{
-					fontFamily: "JetBrains Mono, monospace",
+					fontFamily: monoFont,
 					fontSize: "0.875rem",
 					lineHeight: 1.7,
 				}}

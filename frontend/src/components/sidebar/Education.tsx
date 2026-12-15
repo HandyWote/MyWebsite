@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Box, Typography } from '@mui/material';
 import type { EducationItem } from '@/api/types';
+import { monoFont } from "@/theme/sx";
 
 export interface EducationProps {
   /** 侧边栏 sidebar 块的 education 数组；空数组渲染「(未配置)」。 */
@@ -17,7 +18,7 @@ function Education({ items = [] }: EducationProps) {
         {educationList.length === 0 && (
           <Typography
             component="div"
-            sx={{ color: 'text.muted', fontFamily: 'JetBrains Mono, monospace', fontSize: '0.75rem' }}
+            sx={{ color: 'text.muted', fontFamily: monoFont, fontSize: '0.75rem' }}
           >
             (未配置)
           </Typography>
@@ -29,7 +30,7 @@ function Education({ items = [] }: EducationProps) {
                 display: 'flex',
                 alignItems: 'center',
                 gap: 1,
-                fontFamily: 'JetBrains Mono, monospace',
+                fontFamily: monoFont,
                 fontSize: '0.875rem',
                 color: 'text.secondary',
                 '&::before': { content: '"▸ "', color: 'accent.green' },
@@ -42,7 +43,7 @@ function Education({ items = [] }: EducationProps) {
                 key={point}
                 sx={{
                   pl: 2.25,
-                  fontFamily: 'JetBrains Mono, monospace',
+                  fontFamily: monoFont,
                   fontSize: '0.8125rem',
                   color: 'text.muted',
                   '&::before': { content: '"· "', color: 'text.disabled' },
@@ -68,7 +69,7 @@ function SectionTitle({ children }: { children: ReactNode }) {
         display: 'flex',
         alignItems: 'center',
         gap: 1,
-        fontFamily: 'JetBrains Mono, monospace',
+        fontFamily: monoFont,
         color: 'text.muted',
         fontSize: '0.75rem',
         mb: 1.5,

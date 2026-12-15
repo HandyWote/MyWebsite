@@ -2,6 +2,7 @@
 
 import { Box, Typography } from "@mui/material";
 import { useSession } from "@/hooks/useSession";
+import { monoFont } from "@/theme/sx";
 
 const FRIENDS_FOOTER_ASCII = [
 	"             _        __   _ _    _",
@@ -13,7 +14,7 @@ const FRIENDS_FOOTER_ASCII = [
 const asciiSx = {
 	m: 0,
 	color: "text.disabled",
-	fontFamily: "JetBrains Mono, monospace",
+	fontFamily: monoFont,
 	fontSize: { xs: "0.5rem", sm: "0.75rem" },
 	lineHeight: 1.15,
 	whiteSpace: "pre",
@@ -32,7 +33,7 @@ export function FriendsFooter() {
 				sx={{
 					mt: 0.5,
 					color: "text.disabled",
-					fontFamily: "JetBrains Mono, monospace",
+					fontFamily: monoFont,
 					fontSize: "0.75rem",
 				}}
 			>

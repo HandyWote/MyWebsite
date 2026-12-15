@@ -1,4 +1,5 @@
 import type { SxProps, Theme } from "@mui/material/styles";
+import { monoFont } from "@/theme/sx";
 
 export const ARTICLE_CONTENT_SX: SxProps<Theme> = {
 	minHeight: { xs: "300px", sm: "400px", md: "500px" },
@@ -10,7 +11,7 @@ export const ARTICLE_CONTENT_SX: SxProps<Theme> = {
 	"& h1, & h2, & h3, & h4, & h5, & h6": {
 		mt: 4,
 		mb: 2,
-		fontFamily: "JetBrains Mono, monospace",
+		fontFamily: monoFont,
 		fontWeight: "bold",
 	},
 	"& p": {
@@ -38,7 +39,7 @@ export const ARTICLE_CONTENT_SX: SxProps<Theme> = {
 		py: 0.5,
 		borderRadius: 0,
 		fontSize: "0.9em",
-		fontFamily: "'JetBrains Mono', monospace",
+		fontFamily: monoFont,
 	},
 	"& pre": {
 		overflow: "auto",

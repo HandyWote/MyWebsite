@@ -4,6 +4,7 @@ import { Box, Typography } from "@mui/material";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SHELL_NAV_ITEMS } from "./shellUtils";
+import { monoFont } from "@/theme/sx";
 
 // figlet standard 字体，404 / not found 两块堆叠（工具生成，勿手改字形）
 const FIGLET_404 = String.raw` _  _    ___  _  _   `;
@@ -29,7 +30,7 @@ export function TerminalNotFound() {
 		<Box
 			data-testid="terminal-not-found"
 			sx={{
-				fontFamily: "JetBrains Mono, monospace",
+				fontFamily: monoFont,
 			}}
 		>
 			<Typography
@@ -71,7 +72,7 @@ export function TerminalNotFound() {
 				sx={{
 					m: 0,
 					my: { xs: 2.5, sm: 3.5 },
-					fontFamily: "JetBrains Mono, monospace",
+					fontFamily: monoFont,
 					fontSize: "clamp(0.45rem, 2.2vw, 1.05rem)",
 					lineHeight: 0.85,
 					whiteSpace: "pre",
@@ -115,7 +116,7 @@ export function TerminalNotFound() {
 								width: "fit-content",
 								color: "text.secondary",
 								textDecoration: "none",
-								fontFamily: "JetBrains Mono, monospace",
+								fontFamily: monoFont,
 								fontSize: "0.875rem",
 								transition: "color 0.15s ease",
 								"&:hover": {

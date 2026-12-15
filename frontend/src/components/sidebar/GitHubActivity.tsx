@@ -6,6 +6,7 @@ import { Box } from '@mui/material';
 import { GitHubCalendar, type Activity } from 'react-github-calendar';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useTheme } from '@mui/material/styles';
+import { monoFont } from "@/theme/sx";
 
 const RECENT_WEEKS = 18;
 const TABLET_WEEKS = 30;
@@ -90,7 +91,7 @@ function SectionTitle({ children }: { children: ReactNode }) {
         display: 'flex',
         alignItems: 'center',
         gap: 1,
-        fontFamily: 'JetBrains Mono, monospace',
+        fontFamily: monoFont,
         color: 'text.muted',
         fontSize: '0.75rem',
         mb: 1.5,

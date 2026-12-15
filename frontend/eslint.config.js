@@ -44,4 +44,51 @@ export default [
 			},
 		},
 	},
+	{
+		files: ["**/*.{js,mjs,jsx,ts,tsx}"],
+		ignores: [
+			"eslint.config.js",
+			"src/theme/tokens.ts",
+			"src/theme/sx.ts",
+			"src/components/public/MermaidDiagram.tsx",
+			"**/*.{test,spec}.{js,jsx,ts,tsx}",
+		],
+		rules: {
+			"no-restricted-syntax": [
+				"error",
+				{
+					selector: "Literal[value=/JetBrains Mono/]",
+					message: "mono 字体字面量请改用 monoFont(from '@/theme/sx')",
+				},
+			],
+		},
+	},
+	{
+		files: [
+			"app/(public)/**/*.{js,jsx,ts,tsx}",
+			"src/components/public/**/*.{js,jsx,ts,tsx}",
+		],
+		ignores: [
+			"src/components/public/MermaidDiagram.tsx",
+			"src/components/public/articleContentTheme.ts",
+			"**/*.{test,spec}.{js,jsx,ts,tsx}",
+		],
+		rules: {
+			"no-restricted-syntax": [
+				"error",
+				{
+					selector: "Literal[value=/JetBrains Mono/]",
+					message: "mono 字体字面量请改用 monoFont(from '@/theme/sx')",
+				},
+				{
+					selector: "Literal[value=/^#[0-9a-fA-F]{3,8}$/]",
+					message: "颜色字面量请改用 theme tokens",
+				},
+				{
+					selector: "Literal[value=/^rgba?\\(/]",
+					message: "颜色字面量请改用 theme tokens",
+				},
+			],
+		},
+	},
 ];
